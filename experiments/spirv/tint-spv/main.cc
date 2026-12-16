@@ -5,10 +5,13 @@
 // with VK_EXT_robustness2, the Vulkan memory model, and maximal reconvergence.
 // The tint command line tool doesn't expose most of these options.
 //
-// Usage: tint-spv [--names] [--no-reconvergence] <in.wgsl> <out.spv>
+// Usage: tint-spv [--names] [--no-reconvergence] [--android-arm] <in.wgsl> <out.spv>
 //   --names             keeps symbol names, which Dawn strips by default
 //   --no-reconvergence  leaves out maximal reconvergence, as older Dawn
 //                       versions do, such as the one in the webgpu npm package
+//   --android-arm       sets what Dawn changes for Arm's driver on Android:
+//                       SPIR-V 1.3 (IsAndroidARM), and the workarounds that
+//                       MayBeArmProprietary turns on in PhysicalDeviceVk.cpp
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -25,18 +28,22 @@ int main(int argc, char** argv) {
     std::vector<std::string> files;
     bool keepNames = false;
     bool reconvergence = true;
+    bool androidArm = false;
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
         if (arg == "--names") {
             keepNames = true;
         } else if (arg == "--no-reconvergence") {
             reconvergence = false;
+        } else if (arg == "--android-arm") {
+            androidArm = true;
         } else {
             files.push_back(arg);
         }
     }
     if (files.size() != 2) {
-        std::cerr << "usage: tint-spv [--names] [--no-reconvergence] <in.wgsl> <out.spv>\n";
+        std::cerr << "usage: tint-spv [--names] [--no-reconvergence] [--android-arm] "
+                     "<in.wgsl> <out.spv>\n";
         return 2;
     }
     tint::Initialize();
@@ -83,6 +90,13 @@ int main(int argc, char** argv) {
     // UseSpirvReconvergenceMode, for a device with
     // VK_KHR_shader_maximal_reconvergence, as RADV and ANV have.
     options.extensions.use_maximal_reconvergence = reconvergence;
+    if (androidArm) {
+        options.spirv_version = tint::spirv::writer::SpvVersion::kSpv13;
+        // Dawn never uses VK_KHR_zero_initialize_workgroup_memory on Arm.
+        options.extensions.use_zero_initialize_workgroup_memory = false;
+        options.workarounds.polyfill_pack_unpack_4x8_norm = true;
+        options.workarounds.dva_transform_handle = true;
+    }
 
     auto result = tint::spirv::writer::Generate(ir.Get(), options);
     if (result != tint::Success) {

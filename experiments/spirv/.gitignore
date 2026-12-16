@@ -7,3 +7,6 @@ node_modules/
 naga-spv/target/
 naga-spv/Cargo.lock
 __pycache__/
+# Mali Offline Compiler output and findings, which Arm's license keeps
+# from being published
+arm-private/

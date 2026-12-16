@@ -51,12 +51,12 @@ unrolling altogether.
   and `Unroll` doesn't change that code. In the 64 iteration kernel,
   `Unroll` leaves more of naga's loops rolled than no hint does.
 
-The Mali Offline Compiler wasn't run. It is part of Arm Performance Studio,
-and Arm's [end user license
-agreement](https://developer.arm.com/documentation/109779) for it says, in
-version 2024.6, that it "must be accepted before downloading". So the package
-wasn't downloaded. No offline Vulkan compiler from Qualcomm or NVIDIA is known
-to be available without an account, so they weren't tried.
+The Mali Offline Compiler, part of Arm Performance Studio, was run on the
+same SPIR-V, but its results aren't published here, because of the terms of
+Arm's [end user license
+agreement](https://developer.arm.com/documentation/109779) for the package. No
+offline Vulkan compiler from Qualcomm or NVIDIA is known to be available
+without an account, so they weren't tried.
 
 For a WESL hint, this means that on these Vulkan drivers a SPIR-V `Unroll`
 would change nothing for loops this small, and could help past the drivers'
@@ -366,7 +366,11 @@ Tint's libraries and sets them as `ShaderModuleVk.cpp` does, with the
 defaults of Dawn's own platform (`src/dawn/platform/DawnPlatform.cpp`) and
 of `PhysicalDeviceVk.cpp` for an AMD or Intel GPU.
 
-- SPIR-V 1.4, the Vulkan memory model, and maximal reconvergence.
+- SPIR-V 1.4, the Vulkan memory model, and maximal reconvergence. Dawn turns
+  on maximal reconvergence by default, but Chrome doesn't use it yet. Chromium's
+  `DawnPlatform::IsFeatureEnabled` returns false for features that it has no
+  flag for, and in December 2026 this was one of them. The `tint-noreconv`
+  generator leaves it out, and it compiles to the same code on these targets.
 - Robustness on, with integer range analysis. Tint proves the index of each
   counted loop in bounds, so it doesn't clamp it, and it adds no clamps to
   these kernels. Buffers and images are left to the driver's robustness.
@@ -530,8 +534,9 @@ docker run --rm --platform linux/amd64 -v "$PWD":/e -v <node>:/node:ro -w /e \
 For ANV, use `intel_icd.json`, the Intel shim, `INTEL_STUB_GPU_PLATFORM=tgl`,
 and `gen/dawn/anv-tgl`.
 
-The Mali Offline Compiler (`malioc`) could compile the modules in `gen/spv`
-too. It isn't part of these scripts.
+`arm/compile.sh` runs the Mali Offline Compiler on the modules in `gen/spv`,
+and `arm/report.py` tabulates its reports. They need Arm Performance Studio,
+and their output isn't part of this repo.
 
 ## Limits
 
