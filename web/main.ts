@@ -54,7 +54,7 @@ function resultRow(result: KernelResult): HTMLTableRowElement {
   const { loop, let: withLet, const: withConst } = result.timings;
   const times = [loop, withLet, withConst].map(t => formatMs(t.median));
   const row = document.createElement("tr");
-  for (const text of [result.kernel.label, ...times, `${speedup(result).toFixed(1)}x`]) {
+  for (const text of [result.kernel.label, `${speedup(result).toFixed(1)}x`, ...times]) {
     row.insertCell().textContent = text;
   }
   return row;

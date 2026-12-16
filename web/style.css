@@ -114,7 +114,7 @@ thead th {
   font-weight: 600;
 }
 
-td:last-child {
+td:nth-child(2) {
   font-weight: 600;
 }
 
