@@ -54,8 +54,9 @@ pnpm deploy:site
 Setting up the Pages project is needed only once.
 
 ```sh
-pnpx wrangler login
-pnpx wrangler pages project create loop-unroll --production-branch main
+alias wrangler="pnpx --allow-build=esbuild --allow-build=workerd wrangler"
+wrangler login
+wrangler pages project create loop-unroll --production-branch main
 ```
 
 After the first deploy, add `loop-unroll.wesl-lang.dev` to the project in the
