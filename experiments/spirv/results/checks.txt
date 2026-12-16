@@ -1,0 +1,42 @@
+rga-gfx1100 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+rga-gfx1100 naga: of 7 kernels, loop unrolled 2, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+rga-gfx1100 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+rga-gfx1100: maximal reconvergence changed the code of 0 of 41 Tint modules
+rga-gfx1201 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+rga-gfx1201 naga: of 7 kernels, loop unrolled 2, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+rga-gfx1201 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+rga-gfx1201: maximal reconvergence changed the code of 0 of 41 Tint modules
+radv-polaris10 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 7
+radv-polaris10 naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+radv-polaris10 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+radv-polaris10: maximal reconvergence changed the code of 0 of 41 Tint modules
+radv-navi21 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 7
+radv-navi21 naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+radv-navi21 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+radv-navi21: maximal reconvergence changed the code of 0 of 41 Tint modules
+radv-navi31 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 7
+radv-navi31 naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+radv-navi31 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+radv-navi31: maximal reconvergence changed the code of 0 of 41 Tint modules
+radv-gfx1201 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 7
+radv-gfx1201 naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+radv-gfx1201 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 3
+radv-gfx1201: maximal reconvergence changed the code of 0 of 41 Tint modules
+anv-skl tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+anv-skl naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+anv-skl naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+anv-skl: maximal reconvergence changed the code of 0 of 41 Tint modules
+anv-tgl tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+anv-tgl naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+anv-tgl naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+anv-tgl: maximal reconvergence changed the code of 0 of 41 Tint modules
+anv-dg2 tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+anv-dg2 naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+anv-dg2 naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 2
+anv-dg2: maximal reconvergence changed the code of 0 of 41 Tint modules
+anv-bmg tint: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 7
+anv-bmg naga: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 0
+anv-bmg naga-nobound: of 7 kernels, loop unrolled 7, Unroll unchanged 7, DontUnroll kept all 7, loop = let 3
+anv-bmg: maximal reconvergence changed the code of 0 of 41 Tint modules
+RADV: the loop count from the ISA matches the loops in NIR for 652 of 652 modules
+ANV: the Loops statistic matches the while instructions for 656 of 656 modules

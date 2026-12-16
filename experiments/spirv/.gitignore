@@ -1,0 +1,9 @@
+# WGSL, SPIR-V, compiled code, and Dawn's dumps (wgsl.ts, spirv.sh, the
+# compile scripts, and dawn-spv.ts)
+gen/
+node_modules/
+# Cargo builds, when CARGO_TARGET_DIR isn't set, and the lock file, which
+# changes with the checkout each build is patched to
+naga-spv/target/
+naga-spv/Cargo.lock
+__pycache__/

@@ -1,0 +1,8 @@
+{
+  "name": "unroll-spirv",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "webgpu": "0.3.10"
+  }
+}
