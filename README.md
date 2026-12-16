@@ -14,20 +14,31 @@ one in [#4110](https://github.com/gpuweb/gpuweb/issues/4110) and
 
 ## Findings
 
-- Metal respects `#pragma clang loop unroll(full)`. On the Blender shader, the
-  hint makes it 9.5x faster and unrolling by hand makes it 10.8x faster.
-- Unrolling in WGSL source already helps a lot, through both Dawn (Chrome) and
-  wgpu (Firefox).
-- If WGSL had a hint, it would work with the Metal code that Tint generates, and
-  it would do nothing with the code that naga generates today.
+The answer depends on the compiler that each platform uses.
 
-So unrolling in source is the more dependable choice. It works today, it doesn't
-depend on which WebGPU implementation or driver runs the shader, and it was as
-fast as the hint or faster in nearly every test.
+| Platform and compiler | Unrolls by itself? | Respects a hint? |
+| --- | --- | --- |
+| Apple, Metal | only small loops | yes in Tint's code, no in naga's |
+| Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
+| Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
+| AMD's LLPC | yes, but usually with worse code than unrolling in WGSL | reads it, but it has nothing to add |
 
-All timings are from one M5 Max on macOS 27.2.1. Nothing here has been measured
-on another GPU, so [results from other hardware](#testing-other-hardware) would
-be useful.
+Tint is the shader compiler in Chrome, and naga is the one in Firefox.
+
+- On an M5 Max, unrolling in WGSL makes Blender's shader 11x faster in Chrome,
+  Firefox, and Safari.
+- On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
+  in WGSL, or nearly the same, so unrolling should make no difference there.
+- A WGSL hint would need changes in naga before it could work on Metal or DXC.
+
+So unrolling in source is the more dependable choice. It works today in every
+browser, and it helps a lot where the compiler doesn't unroll by itself. Where
+the compiler does, it rarely costs anything. The exception we saw is the noise
+shader with LLPC, where unrolling in WGSL gives 30% more instructions.
+
+All timings are from one M5 Max on macOS 27.2.1. The results for Windows, Linux,
+and older Apple GPUs come from compiled code, so [timings from other
+hardware](#testing-other-hardware) would be useful.
 
 ## Results
 
@@ -120,6 +131,35 @@ hint may be further behind there than on the M5.
 
 Details are in [experiments/older-gpus](experiments/older-gpus/README.md).
 
+### Windows
+
+DXC is Microsoft's HLSL compiler. This compares the DXIL that it produces, which
+is what a Direct3D 12 driver receives.
+
+- Without a hint, DXC leaves every loop of 8 or more iterations rolled, with the
+  small arrays in memory. The driver may still unroll them, and this can't show
+  whether it does.
+- With Tint's HLSL, `[unroll]` has the same effect as unrolling in WGSL.
+- With naga's HLSL, `[unroll]` is ignored without a warning. The cause is the
+  temporary in the exit test, as on Metal. With only that fixed, the loop
+  counter turns `[unroll]` into a compile error.
+
+Details are in [experiments/hlsl](experiments/hlsl/README.md).
+
+### Linux, AMD and Intel
+
+This compares machine code from Mesa's Vulkan drivers for 8 GPUs, and from AMD's
+own LLPC compiler for 2 GPUs.
+
+- Mesa unrolls all the loops by itself, so SPIR-V's `Unroll` changes nothing.
+  Past its limits, at 64 or 256 iterations, the hint does matter.
+- LLPC also unrolls by itself, but less well than unrolling in WGSL. Its code
+  for Blender's shader has 1901 instructions, against 721.
+- naga's loop counter costs code on both. On AMD GPUs with Mesa, its loops have
+  14 to 42% more instructions than its unrolled versions.
+
+Details are in [experiments/spirv](experiments/spirv/README.md).
+
 ## Unrolling in a preprocessor
 
 Unrolling is mechanical when the iteration count is known at build time. Each
@@ -149,8 +189,8 @@ shader author.
 
 ## Testing other hardware
 
-The simplest test is the [web page](web/README.md), which runs in any browser
-with WebGPU and gives results to copy.
+The simplest test is the [test page](https://loop-unroll.wesl-lang.dev), which
+runs in any browser with WebGPU and gives results to copy.
 
 To time the WGSL kernels through Dawn without a browser, you need Node 24. The
 `webgpu` package includes Dawn builds for macOS, and for Linux and Windows on
@@ -178,19 +218,21 @@ README](experiments/kuwahara/README.md).
 
 ## Not covered
 
-- Other GPU vendors. The post saw a 2x gain from unrolling on an NVIDIA GPU.
-- Unroll hints in HLSL and SPIR-V.
+- NVIDIA, Qualcomm, and Arm GPUs. The post saw a 2x gain from unrolling on an
+  NVIDIA GPU.
+- What Windows drivers do with the loops that DXC leaves in place.
+- FXC, the older HLSL compiler.
 
 ## Layout
 
 - `web/` is the test page.
 - `harness/` compares variants of a Metal kernel by GPU time and compiled code.
-- `experiments/` has the three experiments above.
+- `experiments/` has the experiments above, one per directory.
 - `probe/` is the first prototype, which the harness replaced. It also covers
   partial hints and other loop forms.
 
 Files derived from Blender's shader are licensed
 [GPL-2.0-or-later](LICENSES/GPL-2.0-or-later.txt). They are
-`web/src/Kuwahara.ts` and the files in `experiments/kuwahara/` that
-[its README](experiments/kuwahara/README.md) lists. The built web page includes
-the shader, so the GPL applies to the page as a whole.
+`web/src/Kuwahara.ts` and the files in `experiments/kuwahara/` that [its
+README](experiments/kuwahara/README.md) lists. The built web page includes the
+shader, so the GPL applies to the page as a whole.
