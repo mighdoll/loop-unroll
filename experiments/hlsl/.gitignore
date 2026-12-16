@@ -1,0 +1,6 @@
+# WGSL, HLSL, and DXIL that run.sh writes
+gen/
+# Cargo builds, when CARGO_TARGET_DIR isn't set, and lock files that change
+# with the checkout each build is patched to
+target/
+Cargo.lock

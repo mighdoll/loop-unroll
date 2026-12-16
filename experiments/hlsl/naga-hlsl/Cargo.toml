@@ -1,0 +1,10 @@
+[package]
+name = "naga-hlsl"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# naga comes from a wgpu checkout, chosen by naga.sh with
+# --config 'patch.crates-io.naga.path="<checkout>/naga"'.
+[dependencies]
+naga = { version = "30", features = ["wgsl-in", "hlsl-out"] }
