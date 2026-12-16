@@ -1,17 +1,18 @@
-/** How a kernel's counted loops are written: as `for` loops, or as a copy of
- *  the body per iteration, with the index declared by `let` or `const`. */
-export type Style = "loop" | "let" | "const";
+import { kuwaharaParams, kuwaharaWgsl } from "./Kuwahara.ts";
+import { counted, type Style } from "./Loops.ts";
+import { type Pixels, structureTensor, testImage } from "./TestImage.ts";
 
-/** A kernel that can be written in each style. */
+/** A compute shader that can be written in each style. It writes to a storage
+ *  buffer at binding 1, and reads its parameters from a uniform at binding 2. */
 export interface Kernel {
   id: string;
   label: string;
-  /** value of the `size` uniform: outer loop iterations, or filter radius */
-  size: number;
+  params: Uint32Array<ArrayBuffer> | Float32Array<ArrayBuffer>;
+  /** makes the textures at bindings 0 and 3. Without it, binding 0 is a
+   *  storage buffer of random values. */
+  images?: () => [Pixels, Pixels];
   wgsl: (style: Style) => string;
 }
-
-export const styles: Style[] = ["loop", "let", "const"];
 
 /** Threads whose index differs by a multiple of this do the same work and
  *  write the same value to the same element, so any dispatch size is valid. */
@@ -21,8 +22,15 @@ export const workgroupSize = 64;
 
 export const kernels: Kernel[] = [
   ...[4, 8, 16, 32].map(arrayKernel),
-  { id: "filter-8", label: "Image filter, 8 sectors", size: 6, wgsl: filterWgsl },
-  { id: "noise-8", label: "Noise, 8 octaves, no arrays", size: 16, wgsl: noiseWgsl },
+  { id: "filter-8", label: "Image filter, 8 sectors", params: new Uint32Array([6]), wgsl: filterWgsl },
+  {
+    id: "kuwahara",
+    label: "Blender's Kuwahara filter",
+    params: kuwaharaParams,
+    images: kuwaharaImages,
+    wgsl: kuwaharaWgsl,
+  },
+  { id: "noise-8", label: "Noise, 8 octaves, no arrays", params: new Uint32Array([16]), wgsl: noiseWgsl },
 ];
 
 const header = `
@@ -36,11 +44,9 @@ const entry = `
 fn main(@builtin(global_invocation_id) gid: vec3u) {
   let id = gid.x & ${threadPeriod - 1}u;`;
 
-/** @return a loop over `i` from 0 to `count`, in the given style */
-function counted(style: Style, count: number, body: string): string {
-  if (style === "loop") return `for (var i = 0; i < ${count}; i++) { ${body} }`;
-  const copies = Array.from({ length: count }, (_, i) => `{ ${style} i = ${i}i; ${body} }`);
-  return copies.join("\n");
+function kuwaharaImages(): [Pixels, Pixels] {
+  const image = testImage();
+  return [image, structureTensor(image)];
 }
 
 /** Accumulates into two arrays indexed by the loop variable, which is the
@@ -62,7 +68,7 @@ function arrayKernel(n: number): Kernel {
   ${counted(style, n, "r += c[i] / max(w[i], 1e-5);")}
   dst[id] = r;
 }`;
-  return { id: `array-${n}`, label: `Small arrays, ${n} iterations`, size: 64, wgsl };
+  return { id: `array-${n}`, label: `Small arrays, ${n} iterations`, params: new Uint32Array([64]), wgsl };
 }
 
 /** An edge preserving filter in the style of Kuwahara. It averages the pixels

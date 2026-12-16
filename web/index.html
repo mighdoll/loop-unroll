@@ -53,6 +53,13 @@
         <textarea id="report" readonly rows="16" aria-label="Results as text"></textarea>
         <button id="copy" type="button">Copy results</button>
       </section>
+      <footer class="note">
+        The Kuwahara filter comes from
+        <a href="https://github.com/blender/blender/blob/34c1fdf851cf/source/blender/compositor/shaders/compositor_kuwahara_anisotropic.glsl">Blender</a>,
+        and is licensed under GPL-2.0-or-later. It's the shader from
+        <a href="https://aras-p.info/blog/2026/10/05/Unroll-a-loop-make-shader-10x-faster/">a post by Aras Pranckevičius</a>
+        about making it 10x faster by unrolling.
+      </footer>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

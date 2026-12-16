@@ -1,4 +1,6 @@
-import { type Kernel, type Style, styles, threadPeriod, workgroupSize } from "./Kernels.ts";
+import { type Kernel, threadPeriod, workgroupSize } from "./Kernels.ts";
+import { type Style, styles } from "./Loops.ts";
+import { imageSize, type Pixels } from "./TestImage.ts";
 
 export interface Timing {
   /** milliseconds per million threads */
@@ -105,11 +107,22 @@ async function createRun(gpu: Gpu, kernel: Kernel, style: Style): Promise<Run> {
   const descriptor = { layout: "auto", compute: { module } } as const;
   const pipeline = await device.createComputePipelineAsync(descriptor);
   const usage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
-  const size = device.createBuffer({ size: 4, usage });
-  device.queue.writeBuffer(size, 0, new Uint32Array([kernel.size]));
-  const entries = [src, dst, size].map((buffer, binding) => ({ binding, resource: { buffer } }));
+  const params = device.createBuffer({ size: kernel.params.byteLength, usage });
+  device.queue.writeBuffer(params, 0, kernel.params);
+  const [image, secondImage] = kernel.images?.().map(p => textureView(device, p)) ?? [];
+  const resources = [image ?? { buffer: src }, { buffer: dst }, { buffer: params }];
+  if (secondImage) resources.push(secondImage);
+  const entries = resources.map((resource, binding) => ({ binding, resource }));
   const bindGroup = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
   return { pipeline, bindGroup, workgroups: 64, repeats: 1 };
+}
+
+function textureView(device: GPUDevice, pixels: Pixels): GPUTextureView {
+  const size = [imageSize, imageSize];
+  const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
+  const texture = device.createTexture({ size, format: "rgba32float", usage });
+  device.queue.writeTexture({ texture }, pixels, { bytesPerRow: imageSize * 16 }, size);
+  return texture.createView();
 }
 
 /** @return a clock based on GPU timestamps, or on the wall clock if the device

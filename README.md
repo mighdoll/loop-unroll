@@ -56,15 +56,18 @@ speedups from unrolling in WGSL on the M5 Max.
 | Shader                      | Chrome 159 | Firefox 162 | Safari 27.2 |
 | --------------------------- | ---------- | ----------- | ----------- |
 | small arrays, 4 iterations  | 1.0x       | 8.1x        | 1.7x        |
-| small arrays, 8 iterations  | 1.0x       | 15.5x       | 1.6x        |
-| small arrays, 16 iterations | 4.1x       | 6.4x        | 5.0x        |
-| small arrays, 32 iterations | 12.6x      | 11.8x       | 13.8x       |
-| image filter, 8 iterations  | 8.0x       | 8.8x        | 8.6x        |
+| small arrays, 8 iterations  | 1.0x       | 15.7x       | 1.6x        |
+| small arrays, 16 iterations | 4.2x       | 6.4x        | 5.1x        |
+| small arrays, 32 iterations | 13.4x      | 12.1x       | 13.6x       |
+| image filter, 8 iterations  | 8.1x       | 8.9x        | 8.5x        |
+| Blender's Kuwahara filter   | 11.0x      | 11.4x       | 11.1x       |
 | noise without arrays, 8     | 1.1x       | 1.1x        | 1.1x        |
 
-The image filter is a more realistic shader with a larger loop body. Unrolling
-helps it in every browser, though its loop has only 8 iterations. The noise
-shader has no arrays, and unrolling hardly matters there.
+The Kuwahara filter is a WGSL port of the shader from the post. The image filter
+is a simpler shader of the same kind, written for this test. Both have 8
+iteration loops with a larger body than the small arrays shader, and unrolling
+helps them in every browser. The noise shader has no arrays, and unrolling
+hardly matters there.
 
 ### A hint in generated Metal code
 
@@ -186,6 +189,8 @@ README](experiments/kuwahara/README.md).
 - `probe/` is the first prototype, which the harness replaced. It also covers
   partial hints and other loop forms.
 
-Files derived from Blender's shader are licensed GPL-2.0-or-later. They are all
-in `experiments/kuwahara/`, and [its README](experiments/kuwahara/README.md)
-lists them.
+Files derived from Blender's shader are licensed
+[GPL-2.0-or-later](LICENSES/GPL-2.0-or-later.txt). They are
+`web/src/Kuwahara.ts` and the files in `experiments/kuwahara/` that
+[its README](experiments/kuwahara/README.md) lists. The built web page includes
+the shader, so the GPL applies to the page as a whole.

@@ -16,7 +16,7 @@ test("every style of every kernel gives the same output", async () => {
 }, 120_000);
 
 test("the wall clock agrees with GPU timestamps", async () => {
-  const some = kernels.filter(k => k.id === "filter-8" || k.id === "array-16");
+  const some = kernels.filter(k => k.id === "kuwahara" || k.id === "array-16");
   const byTimestamp = (await bench(some)).results.map(speedup);
   const byWall = await bench(some, { useTimestamps: false });
   expect(byWall.clock).toBe("wall clock");
