@@ -311,11 +311,11 @@ worth reporting to wgpu.
 
 Run the scripts from this directory. You need Node 24, Xcode's `swiftc`,
 Rust 1.93 or later, the harness built (`harness/build.sh`), and the `webgpu`
-npm package (`npm install` here, or set `WEBGPU_PACKAGE` to a copy). Cargo
+npm package (`pnpm install` here, or set `WEBGPU_PACKAGE` to a copy). Cargo
 builds go to `$CARGO_TARGET_DIR` if it's set.
 
 ```sh
-npm install
+pnpm install
 git clone https://github.com/gfx-rs/wgpu /tmp/wgpu-base
 git -C /tmp/wgpu-base checkout 18da915b3c44
 git clone /tmp/wgpu-base /tmp/wgpu-fix

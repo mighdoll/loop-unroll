@@ -6,10 +6,10 @@ visitor's GPU and browser. The results are text to copy, and nothing is
 uploaded.
 
 ```sh
-npm install
-npm run dev      # serve it locally
-npm run build    # write a static site to dist/
-npm test         # check the shaders through Dawn, without a browser
+pnpm install
+pnpm dev      # serve it locally
+pnpm build    # write a static site to dist/
+pnpm test     # check the shaders through Dawn, without a browser
 ```
 
 `dist/` uses relative paths, so any static host can serve it. WebGPU needs
@@ -37,8 +37,29 @@ The unrolled versions declare the index of each copy with `let` or `const`. The
 
 `src/Kuwahara.ts` is a port of Blender's shader at commit `34c1fdf851cf`, and is
 licensed GPL-2.0-or-later. On three 256x256 crops of the test image in
-[experiments/kuwahara](../experiments/kuwahara/README.md), its output matches the
-Metal port there to within 0.0001. The page makes its own 256x256 image.
+[experiments/kuwahara](../experiments/kuwahara/README.md), its output matches
+the Metal port there to within 0.0001. The page makes its own 256x256 image.
+
+## Deploying
+
+The site is on Cloudflare Pages, at https://loop-unroll.wesl-lang.dev. Commit
+first, because the build packs the last commit of `web/` into
+`dist/source.tar.gz`. The page links to that archive as its source code, as the
+GPL requires.
+
+```sh
+pnpm deploy:site
+```
+
+Setting up the Pages project is needed only once.
+
+```sh
+pnpx wrangler login
+pnpx wrangler pages project create loop-unroll --production-branch main
+```
+
+After the first deploy, add `loop-unroll.wesl-lang.dev` to the project in the
+Cloudflare dashboard, under Custom domains. Wrangler has no command for that.
 
 ## Timing
 

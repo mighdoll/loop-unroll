@@ -1,0 +1,3 @@
+allowBuilds:
+  # Its install script isn't needed, because the package includes Dawn builds.
+  webgpu: false

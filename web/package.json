@@ -3,14 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "tsc && vite build && pnpm build:source",
+    "build:source": "git -C .. archive --format=tar.gz -o web/dist/source.tar.gz HEAD web LICENSES",
+    "deploy:site": "pnpm build && pnpm pages:deploy",
     "dev": "vite",
-    "build": "tsc && vite build",
+    "pages:deploy": "pnpx --allow-build=esbuild --allow-build=workerd wrangler pages deploy dist --project-name loop-unroll --branch main",
+    "preview": "vite preview",
     "test": "vitest run"
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.74",
     "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "vite": "^8.2.2",
     "vitest": "^5.1.2",
     "webgpu": "0.3.10"
   }

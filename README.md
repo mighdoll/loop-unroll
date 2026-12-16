@@ -158,7 +158,7 @@ x64. The script uses only WebGPU, but so far it has run only on macOS.
 
 ```sh
 cd experiments/webgpu
-npm install
+pnpm install
 node dawn-time.ts gen/timings wgsl/*.wgsl
 ```
 
