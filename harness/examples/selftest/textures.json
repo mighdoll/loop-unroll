@@ -1,0 +1,22 @@
+{
+  "groups": [8, 6],
+  "threadgroup": [8, 8],
+  "tolerance": { "abs": 1e-6 },
+  "resources": [
+    { "name": "src", "texture": "rgba16Float", "width": 60, "height": 45, "binding": 0, "random": { "seed": 2, "min": -1, "max": 1 } },
+    { "name": "dst", "texture": "rgba32Float", "width": 60, "height": 45, "access": "write", "binding": 1, "output": true },
+    { "name": "acc", "texture": "rgba16Float", "width": 60, "height": 45, "access": "readWrite", "binding": 2, "random": { "seed": 3 }, "output": true },
+    { "name": "gain", "buffer": "f32", "values": [2.5], "binding": 0 }
+  ],
+  "variants": [
+    { "name": "ref", "source": "ref.metal" },
+    {
+      "name": "renamed",
+      "source": "renamed.metal",
+      "bindings": { "src": 3, "dst": 5, "acc": 1, "gain": 2 },
+      "constants": [{ "buffer": "u32", "values": [60, 45], "binding": 4 }]
+    },
+    { "name": "wrong", "source": "wrong.metal" },
+    { "name": "safe math", "source": "ref.metal", "mathMode": "safe", "languageVersion": "3.2" }
+  ]
+}
