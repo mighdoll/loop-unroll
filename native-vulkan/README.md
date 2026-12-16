@@ -1,0 +1,301 @@
+# loop-unroll-vulkan
+
+This program checks whether your GPU's driver unrolls a shader loop when the
+shader asks it to, and how much faster that makes the loop. It runs a few small
+shaders for about a minute and writes a report to a text file. Sending us that
+file helps decide whether web browsers should pass a loop unroll hint from WGSL
+shaders to the GPU driver.
+
+The program doesn't use the network. The report holds the names and versions of
+the GPU, the driver, Vulkan, and the operating system, and the measurements.
+On Android it also names the phone model. It holds nothing about you.
+
+## Running it
+
+Close games and other programs that use the GPU first, because they slow the
+measurements down.
+
+### Windows
+
+1. Unzip `loop-unroll-vulkan.zip`.
+2. Double-click `loop-unroll-windows-x86_64.exe`. If Windows says that it
+   protected your PC, click **More info** and then **Run anyway**.
+3. When the window says that it's done, press Enter. Send us the file
+   `loop-unroll-<your GPU>.txt` that the program wrote beside itself.
+
+### Linux
+
+In a terminal, in the directory with the program:
+
+```sh
+chmod +x loop-unroll-linux-x86_64
+./loop-unroll-linux-x86_64
+```
+
+Send us the file `loop-unroll-<your GPU>.txt` that it writes. It needs the
+Vulkan loader, which is `libvulkan1` on Debian and Ubuntu and `vulkan-loader` on
+Fedora and Arch, and a Vulkan driver for the GPU. Most desktop systems have
+both.
+
+### Android
+
+This needs a computer with `adb`, and a phone with USB debugging turned on (in
+Settings, under Developer options). With the phone connected:
+
+```sh
+adb push loop-unroll-android-arm64 /data/local/tmp/
+adb shell chmod +x /data/local/tmp/loop-unroll-android-arm64
+adb shell "cd /data/local/tmp && ./loop-unroll-android-arm64"
+adb pull /data/local/tmp/loop-unroll-<GPU>.txt
+```
+
+The last line of the program's output gives the report's name. If
+`adb shell getprop ro.product.cpu.abi` prints `armeabi-v7a`, the phone runs
+32-bit programs only, so use `loop-unroll-android-arm` in place of
+`loop-unroll-android-arm64`. The program needs Android 9 or later, the first
+version with Vulkan 1.1.
+
+### Options
+
+- With several GPUs, the program uses the discrete one. `--list` lists them,
+  and `--device 1` picks the second.
+- On a slow device, `--no-naga` saves a third of the time by skipping the
+  shaders that Firefox would send.
+- `--about` shows what the program does and its license.
+
+## How it works
+
+The rest of this README is for developers. The program has been run on Mesa's
+lavapipe, a Vulkan driver that runs on the CPU, as a Linux arm64 build and as
+the Windows build under Wine. It has compiled every shader on Mesa's RADV
+driver through drm-shim. It hasn't run on a real GPU or on Android yet.
+
+### What it measures
+
+The kernels are those of the [test page](../web/README.md): `array-8`,
+`array-16`, `array-32`, `filter-8`, `kuwahara`, and `noise-8`. A seventh,
+`array-64`, is array-32 with 64 iterations, which some drivers unroll only with
+a hint ([experiments/spirv](../experiments/spirv/README.md#longer-loops) has
+their limits). Each kernel comes in four variants:
+
+- `loop`, the counted loops as written
+- `Unroll`, the same SPIR-V with the `Unroll` loop control on each counted loop
+- `DontUnroll`, the same with `DontUnroll`, which shows whether the driver
+  reads the loop control at all
+- `WGSL let`, the loops unrolled in WGSL, each copy declaring its index with
+  `let`. `array-64` has no such variant.
+
+The variants come in three sets of SPIR-V:
+
+- Tint's, as Chrome generates it
+- naga's, as Firefox generates it. naga adds a counter to every loop, and on
+  Metal and with DXC that and its exit test stop the hint (see the
+  [main README](../README.md#findings)).
+- Tint's with maximal reconvergence, which runs only on a device with
+  `VK_KHR_shader_maximal_reconvergence`
+
+For each set and kernel, the program compiles the variants, checks that each
+variant's output matches Tint's loop, times them, and concludes what the
+driver did with the hint.
+
+### The SPIR-V
+
+`spv/<set>/<kernel>-<variant>.spv` holds the 81 modules, and the program embeds
+them. They target Vulkan 1.1 and SPIR-V 1.3, so that old phones can run them.
+`spirv/generate.sh` writes them with the WGSL from `experiments/spirv/wgsl.ts`,
+the hints from `experiments/spirv/hint.py`, and generators set up as Dawn and
+wgpu set them for a Vulkan 1.1 device without optional features. Tint comes
+from the Dawn checkout at `e832cc409215`, and naga from the wgpu checkout at
+`18da915b3c44`.
+
+That is what Chrome sends to such a device. Android phones with Arm GPUs always
+get SPIR-V 1.3 from Chrome, but on a desktop GPU, Chrome sends something
+different in three ways.
+
+- SPIR-V 1.4, where the device has `VK_KHR_spirv_1_4`
+- the Vulkan memory model in place of GLSL450's, where the device has it
+- no bounds clamps on storage buffers and texture loads, which it leaves to
+  `VK_EXT_robustness2`. The program has Tint clamp them, as it does without
+  that extension.
+
+The clamps fall outside the counted loops, whose array indices Tint proves in
+bounds, so the loops themselves are the same. naga's options differ from those
+in `experiments/spirv/naga-spv` in the SPIR-V version, 1.3 for 1.6, and in the
+bounds clamps. `spirv/tint-spv.cc` and `spirv/naga-spv/src/main.rs` list the
+options and the Dawn and wgpu code that they follow.
+
+### Maximal reconvergence
+
+Dawn can mark shaders with the `MaximallyReconvergesKHR` execution mode, on a
+device with `VK_KHR_shader_maximal_reconvergence` (Dawn commits `5a43118851`
+and `6091be7f51`). The mode limits how a compiler may restructure control flow,
+so it may change whether a driver unrolls a loop. Dawn's own default platform
+turns the mode on, but Chrome leaves it off. Chromium's
+`DawnPlatform::IsFeatureEnabled` (`gpu/command_buffer/service/dawn_platform.cc`)
+returns false for a feature that it has no flag for, which in December 2026
+included `kWebGPUUseSpirvMaximalReconvergence`, the feature that `6091be7f51`
+added. Before that commit, Chromium's flag for the mode,
+`WebGPUUseSpirvReconvergenceMode`, was disabled by default
+(`gpu/config/gpu_finch_features.cc`). Dawn's first commit mentions a future
+trial, so Chrome may turn the mode on.
+
+The set with the mode is Tint's set with the extension and the execution mode
+added, and `generate.sh` fails if the two differ in anything else. The program
+enables the extension and its feature when the device has them, and the report
+says when it doesn't. The set's table has a `change` column that says whether
+the mode changes each kernel's conclusion. In experiments/spirv, the mode
+changed no compiled code on any of the ten AMD and Intel targets.
+
+### Conclusions
+
+Two variants compare by their median times, over 12 rounds.
+
+- A variant is faster or slower than another when the medians differ by 10% or
+  more, and the 10th to 90th percentiles of their rounds don't overlap.
+- It's about as fast when the medians are within 5%.
+- Otherwise the comparison is unclear.
+
+A hint changes the loop when the driver's statistics for the hinted variant
+differ from the loop's. On a driver without statistics, the hint changes the
+loop when the hinted variant is faster or slower, and changes nothing when it's
+about as fast.
+
+If any variant's output differs from Tint's loop, the conclusion is "output
+differs". Otherwise the first three columns decide.
+
+| Unroll | WGSL let, against the loop | DontUnroll | Conclusion |
+| --- | --- | --- | --- |
+| changes the loop, and is faster | any | any | acted on the hint |
+| changes the loop, and is slower | any | any | acted, slower |
+| changes the loop, and is neither faster nor slower | any | any | acted, same speed |
+| unclear | any | any | unclear |
+| changes nothing | faster | changes nothing | ignored the hint |
+| changes nothing | faster | changes the loop, or unclear | hint didn't help |
+| changes nothing | unclear | any | unclear |
+| changes nothing | about as fast, slower, or absent | changes the loop | already unrolls |
+| changes nothing | about as fast, slower, or absent | changes nothing | no difference |
+| changes nothing | about as fast, slower, or absent | unclear | unclear |
+
+On lavapipe, naga's array, filter, and Kuwahara kernels give "hint didn't
+help". Mesa unrolls naga's loops by itself, and DontUnroll stops it, but it
+keeps naga's counter in every copy, so the version unrolled in WGSL is faster.
+
+### Timing
+
+The timing follows `web/src/Bench.ts`.
+
+- Each pass is a series of dispatches, sized to take about 10 ms. Calibration
+  starts at 64 workgroups and grows by at most 4x a step, up to 32768
+  workgroups, and then adds dispatches. A slow GPU never gets a pass of seconds,
+  which Windows would answer by resetting the GPU after 2 seconds.
+- Each pass has its own command buffer and a pair of timestamps, and a set's
+  passes are submitted together, so that the GPU stays busy. An idle GPU lowers
+  its clock speed.
+- The variants of a set take turns for 14 rounds, and the first 2 are dropped.
+- Each pass waits for the one before, and each dispatch for the one before, as
+  WebGPU orders dispatches that write the same buffer.
+- Without timestamps, or with `--wall-clock`, each pass is submitted alone and
+  timed from submit to finish, in passes of at least 40 ms.
+
+The output check runs each variant over as many threads as the smallest
+calibrated pass, up to the 65536 that cover the output, and allows the test
+page's tolerance of 1% plus 0.0001.
+
+### Comparing code
+
+Where the driver has `VK_KHR_pipeline_executable_properties`, the program
+compiles each variant again with `VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR`
+and records the driver's statistics, such as instruction and register counts.
+The pipeline that it times is compiled without that flag, as browsers compile
+it. Two kinds of statistics don't count: those named as hashes, because drivers
+compute some from the SPIR-V, as RADV's `Driver pipeline hash` and ANV's
+`Source hash`, and those that differ between two compiles of the loop.
+
+The program also records the size and hash of each pipeline's cache data, but
+they decide nothing. On RADV, naga's Kuwahara loop with `Unroll` compiles to the
+same code as without it, by RADV's code hash, yet its cache data is 4 bytes
+larger. The cache data of Tint's loop and `let` variants, which compile to the
+same code, differs in a thousand bytes. lavapipe's cache data is only a header.
+
+### Building
+
+`build.sh` builds into `build/`. It uses Docker for Linux and Windows, and
+compiles the program in C11 with Vulkan loaded at run time.
+
+```sh
+./build.sh linux     # build/loop-unroll-linux-x86_64, glibc 2.29 or later
+./build.sh windows   # build/loop-unroll-windows-x86_64.exe, with MinGW
+./build.sh android   # build/loop-unroll-android-arm64 and -arm
+./build.sh test      # the conclusion tests, and a short run on lavapipe
+./build.sh dist      # build/loop-unroll-vulkan.zip
+```
+
+The Android build needs the [Android NDK](https://developer.android.com/ndk/downloads)
+in `$ANDROID_NDK_HOME`, with Vulkan headers of version 1.2.131 or later, as in
+any recent release. It runs on the host, without Docker.
+
+`dist` packs whichever binaries are in `build/` with this README, the GPL, and
+`source.tar.gz`. The archive holds the source of the program and of the
+SPIR-V, from the files that git tracks or doesn't ignore, so commit first.
+
+`test` builds for the Docker host's own architecture, runs `test/verdict_test.c`
+with made-up timings for each conclusion, and then runs two kernels on
+lavapipe. Timings on lavapipe vary by 5 to 10%, so many of its conclusions are
+"unclear".
+
+To rewrite the SPIR-V, build Tint's libraries and SPIRV-Tools as the
+[experiments/spirv README](../experiments/spirv/README.md#rerunning) describes,
+and then:
+
+```sh
+spirv/generate.sh <dawn checkout> <deps dir> <tint build dir> <wgpu checkout> \
+  <dir with spirv-val and spirv-dis>
+```
+
+The program checks the loop controls in each module before it hands the module
+to the driver, and stops if they don't match the variant.
+
+### Compiling without a GPU
+
+`--compile-only` compiles every variant and compares the code by the driver's
+statistics, without timing. With Mesa's drm-shim, which answers a kernel
+driver's calls without a GPU, it shows what RADV compiles for any AMD GPU. Run
+it in a Debian sid container for x86_64 with `mesa-vulkan-drivers` and
+`mesa-drm-shim`:
+
+```sh
+docker run --rm --platform linux/amd64 -v "$PWD/build":/b -w /b \
+  -e LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libamdgpu_noop_drm_shim.so \
+  -e AMDGPU_GPU_ID=navi31 -e VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/radeon_icd.json \
+  <image> ./loop-unroll-linux-x86_64 --compile-only
+```
+
+On RADV it gives the results of experiments/spirv. Tint's `Unroll` and `let`
+variants compile to the same code as its loop, and `DontUnroll` to different
+code. For array-64 with naga's SPIR-V, only `Unroll` changes the code. With
+`MESA_SPIRV_DUMP_PATH` set to a directory, Mesa writes each module that it
+receives there. All 81 match the embedded files byte for byte, with their hints.
+
+macOS would need MoltenVK. The program enables `VK_KHR_portability_enumeration`
+for it, but it hasn't been built or run there.
+
+### Files
+
+- `src/main.c` runs the kernels, and `src/report.c` writes the results.
+- `src/verdict.c` decides the conclusions, and `test/verdict_test.c` tests it.
+- `src/bench.c` times passes, and `src/compile.c` compiles the variants and
+  reads the driver's statistics.
+- `src/gpu.c` sets up the device and the buffers, and `src/kernels.c` lists the
+  kernels and makes their inputs.
+- `src/vk.c` loads Vulkan, `src/platform.c` holds what differs between
+  operating systems, and `src/spirv.c` reads SPIR-V.
+- `embed.sh` turns `spv/` into C, and `spirv/` writes `spv/`.
+- `docker/` has the images for the Linux, Windows, and test builds.
+
+### License
+
+The Kuwahara kernel is compiled from `web/src/Kuwahara.ts`, a port of Blender's
+shader, licensed GPL-2.0-or-later. `spv/NOTICE` lists the files derived from
+it. The binaries embed them, so the GPL applies to each binary as a whole, and
+`--about` says so. The archive that `dist` writes holds the license and the
+source.

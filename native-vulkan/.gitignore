@@ -1,0 +1,10 @@
+# Binaries and generated C (build.sh), and the disassembly and WGSL that
+# spirv/generate.sh writes
+build/
+gen/
+# Reports, when the program runs here
+loop-unroll-*.txt
+# Cargo builds, when CARGO_TARGET_DIR isn't set, and the lock file, which
+# changes with the checkout that the build is patched to
+spirv/naga-spv/target/
+spirv/naga-spv/Cargo.lock

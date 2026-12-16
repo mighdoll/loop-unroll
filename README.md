@@ -192,6 +192,11 @@ shader author.
 The simplest test is the [test page](https://loop-unroll.wesl-lang.dev), which
 runs in any browser with WebGPU and gives results to copy.
 
+The page can't test a hint, because WGSL has none. A
+[native Vulkan program](native-vulkan/README.md) for Windows, Linux, and Android
+shows whether a driver acts on SPIR-V's `Unroll`. It has run on a software
+Vulkan driver, but not on a real GPU yet.
+
 To time the WGSL kernels through Dawn without a browser, you need Node 24. The
 `webgpu` package includes Dawn builds for macOS, and for Linux and Windows on
 x64. The script uses only WebGPU, but so far it has run only on macOS.
@@ -226,6 +231,7 @@ README](experiments/kuwahara/README.md).
 ## Layout
 
 - `web/` is the test page.
+- `native-vulkan/` is the program that tests Vulkan drivers.
 - `harness/` compares variants of a Metal kernel by GPU time and compiled code.
 - `experiments/` has the experiments above, one per directory.
 - `probe/` is the first prototype, which the harness replaced. It also covers
@@ -233,6 +239,7 @@ README](experiments/kuwahara/README.md).
 
 Files derived from Blender's shader are licensed
 [GPL-2.0-or-later](LICENSES/GPL-2.0-or-later.txt). They are
-`web/src/Kuwahara.ts` and the files in `experiments/kuwahara/` that [its
+`web/src/Kuwahara.ts`, the Kuwahara modules in `native-vulkan/spv/`, and the
+files in `experiments/kuwahara/` that [its
 README](experiments/kuwahara/README.md) lists. The built web page includes the
 shader, so the GPL applies to the page as a whole.

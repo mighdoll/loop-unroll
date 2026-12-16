@@ -1,0 +1,10 @@
+The kuwahara-*.spv files in tint/, tint-reconv/, and naga/ are compiled from
+web/src/Kuwahara.ts, a WGSL port of Blender's anisotropic Kuwahara filter
+(compositor_kuwahara_anisotropic.glsl at commit 34c1fdf851cf), changed in 2026
+to run as a benchmark. Binary SPIR-V can't hold the notice, so it is here.
+
+SPDX-FileCopyrightText: 2023 Blender Authors
+SPDX-License-Identifier: GPL-2.0-or-later
+
+The license is in LICENSES/GPL-2.0-or-later.txt at the root of this
+repository. The other modules here aren't derived from Blender's code.
