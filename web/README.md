@@ -1,0 +1,44 @@
+# Unrolling test page
+
+This page times a few WebGPU shaders with their loops as written and with the
+loops unrolled in WGSL. It shows whether unrolling in source helps on the
+visitor's GPU and browser. The results are text to copy, and nothing is
+uploaded.
+
+```sh
+npm install
+npm run dev      # serve it locally
+npm run build    # write a static site to dist/
+npm test         # check the shaders through Dawn, without a browser
+```
+
+`dist/` uses relative paths, so any static host can serve it. WebGPU needs
+https, except on localhost.
+
+## Reading the results
+
+- A speedup near 1 means that unrolling in source doesn't help there. The driver
+  may have unrolled the loop by itself, or the GPU may handle indexed arrays
+  well.
+- The page measures the browser and the driver together. Comparing Chrome and
+  Firefox on one machine helps to separate them, because they generate different
+  code.
+- The page can't test unroll hints, because WGSL has none.
+
+| Shader         | What it tests                                                     |
+| -------------- | ----------------------------------------------------------------- |
+| `array-4` to `array-32` | a small loop body that indexes two arrays, at 4 sizes    |
+| `filter-8`     | a larger loop body, in an edge preserving image filter            |
+| `noise-8`      | a loop with no arrays, where unrolling should matter little       |
+
+The unrolled versions declare the index of each copy with `let` or `const`. The
+[main README](../README.md#unrolling-in-a-preprocessor) explains the difference.
+
+## Timing
+
+Each pass is sized to take about 10 ms, and the three versions of a shader take
+turns. The passes are queued together, because an idle GPU lowers its clock
+speed. Without GPU timestamps, the page uses longer passes and the wall clock.
+
+The page has been run in Chrome, Firefox, and Safari on an M5 Max, and in Chrome
+with a software Vulkan renderer (SwiftShader).

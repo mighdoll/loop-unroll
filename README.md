@@ -48,6 +48,24 @@ The Metal compiler unrolls the 8 iteration loop by itself in Dawn. It doesn't in
 wgpu, because naga adds a counter to each loop to guard against infinite loops,
 and the counter prevents unrolling.
 
+### Unrolling in browsers
+
+The [test page](web/README.md) runs similar kernels in a browser. These are the
+speedups from unrolling in WGSL on the M5 Max.
+
+| Shader                      | Chrome 159 | Firefox 162 | Safari 27.2 |
+| --------------------------- | ---------- | ----------- | ----------- |
+| small arrays, 4 iterations  | 1.0x       | 8.1x        | 1.7x        |
+| small arrays, 8 iterations  | 1.0x       | 15.5x       | 1.6x        |
+| small arrays, 16 iterations | 4.1x       | 6.4x        | 5.0x        |
+| small arrays, 32 iterations | 12.6x      | 11.8x       | 13.8x       |
+| image filter, 8 iterations  | 8.0x       | 8.8x        | 8.6x        |
+| noise without arrays, 8     | 1.1x       | 1.1x        | 1.1x        |
+
+The image filter is a more realistic shader with a larger loop body. Unrolling
+helps it in every browser, though its loop has only 8 iterations. The noise
+shader has no arrays, and unrolling hardly matters there.
+
 ### A hint in generated Metal code
 
 This adds the pragma to the Metal code that Tint and naga generate for the same
@@ -128,9 +146,12 @@ shader author.
 
 ## Testing other hardware
 
-To time the WGSL kernels through Dawn, you need Node 24. The `webgpu` package
-includes Dawn builds for macOS, and for Linux and Windows on x64. The script
-uses only WebGPU, but so far it has run only on macOS.
+The simplest test is the [web page](web/README.md), which runs in any browser
+with WebGPU and gives results to copy.
+
+To time the WGSL kernels through Dawn without a browser, you need Node 24. The
+`webgpu` package includes Dawn builds for macOS, and for Linux and Windows on
+x64. The script uses only WebGPU, but so far it has run only on macOS.
 
 ```sh
 cd experiments/webgpu
@@ -156,12 +177,10 @@ README](experiments/kuwahara/README.md).
 
 - Other GPU vendors. The post saw a 2x gain from unrolling on an NVIDIA GPU.
 - Unroll hints in HLSL and SPIR-V.
-- A real shader in WGSL. The Blender shader was tested only in Metal.
-- Safari. We tested its loop guard only as a copy in Metal code, in
-  [probe](probe/README.md).
 
 ## Layout
 
+- `web/` is the test page.
 - `harness/` compares variants of a Metal kernel by GPU time and compiled code.
 - `experiments/` has the three experiments above.
 - `probe/` is the first prototype, which the harness replaced. It also covers

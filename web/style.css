@@ -1,0 +1,124 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1c1e21, #e8e8e6);
+  --muted: light-dark(#5b6168, #a3a7ab);
+  --line: light-dark(#d9dcdf, #3a3d41);
+  --accent: light-dark(#0b5cad, #7db7f5);
+  --on-accent: light-dark(#ffffff, #10151b);
+  --warning: light-dark(#a33a00, #ffab7a);
+}
+
+body {
+  margin: 0;
+  background: light-dark(#ffffff, #16181b);
+  color: var(--text);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin-top: 2.5rem;
+  font-size: 1.2rem;
+}
+
+label {
+  display: block;
+  margin-top: 1.5rem;
+  font-weight: 600;
+}
+
+input,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.35rem 0 1rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  font: 0.8rem/1.45 ui-monospace, monospace;
+  white-space: pre;
+}
+
+button {
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#status {
+  min-height: 1.55em;
+}
+
+.error {
+  color: var(--warning);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+thead th {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+td:last-child {
+  font-weight: 600;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

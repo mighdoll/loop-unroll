@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Does unrolling loops speed up your GPU?</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Does unrolling loops speed up your GPU?</h1>
+      <p>
+        Unrolling replaces a shader loop with a copy of its body for each iteration. On some GPUs
+        that makes a shader many times faster, and on others the driver already does it. This page
+        times a few WebGPU shaders both ways.
+      </p>
+      <p>
+        It takes under a minute on most machines. Close other heavy apps first, and keep this tab
+        visible while it runs. Nothing is uploaded.
+      </p>
+
+      <label for="machine">GPU or device, if you know it (some browsers hide it)</label>
+      <input id="machine" type="text" placeholder="For example, RTX 4070 or Pixel 9" autocomplete="off" />
+      <button id="run" type="button">Run</button>
+      <p id="status" role="status"></p>
+
+      <section id="results" hidden>
+        <h2>Results</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Shader</th>
+                <th scope="col">Loop</th>
+                <th scope="col">Unrolled (<code>let</code>)</th>
+                <th scope="col">Unrolled (<code>const</code>)</th>
+                <th scope="col">Speedup</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="note">
+          Times are GPU milliseconds per million threads, so lower is faster. The speedup compares
+          the loop with the <code>let</code> version. <code>let</code> and <code>const</code> are two
+          ways to declare the index in each unrolled copy.
+        </p>
+        <h2>Share</h2>
+        <p>
+          Paste this where you found the link. It includes your GPU and browser version.
+        </p>
+        <textarea id="report" readonly rows="16" aria-label="Results as text"></textarea>
+        <button id="copy" type="button">Copy results</button>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
