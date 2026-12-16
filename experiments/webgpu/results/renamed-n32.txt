@@ -1,0 +1,5 @@
+variant              front ms  back ms   bytes  hash    
+tint rolled              7.09    11.20    1162  3368baca
+tint rolled renamed      6.85    10.71    1162  3368baca
+tint manual             13.22    26.20    6524  1afcb4ff
+tint manual renamed     12.64    26.50    6524  1afcb4ff

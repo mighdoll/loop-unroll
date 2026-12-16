@@ -1,0 +1,218 @@
+
+macOS default
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s  [3] g17g=g17s  [4] g17d
+
+code bytes                           AIR loops       [0]       [1]       [2]       [3]       [4]
+kuwahara-34c1fdf-half/rolled               6/0      6244      7388      7212      7258      7264
+kuwahara-34c1fdf-half/hinted               6/4      5138      7110      6710      5870      5884
+kuwahara-34c1fdf-half/hinted-inner         6/1      5138      7110      6710      5870      5884
+kuwahara-34c1fdf-half/manual               2/0      4912      5968      5720      5544      5534
+kuwahara-34c1fdf-half/enable               6/0      6244      7388      7212      7258      7264
+kuwahara-34c1fdf-half/disable              6/0      6090      7172      6996      6956      6962
+kuwahara-34c1fdf-half/disable-inner        6/0      6244      7388      7212      7258      7264
+kuwahara-34c1fdf-half/disable-outer        6/0      6090      7172      6996      6956      6962
+kuwahara-4631ff0-half/rolled               5/0      6408      7516      7316      7382      7388
+kuwahara-4631ff0-half/hinted               5/3      5272      7308      6852      6068      6142
+kuwahara-4631ff0-half/hinted-inner         5/1      5272      7308      6852      6068      6142
+kuwahara-4631ff0-half/manual               2/0      5050      6260      5988      5742      5756
+kuwahara-4631ff0-half/disable              5/0      6166      7080      6928      6952      6956
+kuwahara-4631ff0-half/disable-inner        5/0      6408      7516      7316      7382      7388
+kuwahara-4631ff0-half/disable-outer        5/0      6166      7080      6928      6952      6956
+
+code hash                            AIR loops       [0]       [1]       [2]       [3]       [4]
+kuwahara-34c1fdf-half/rolled               6/0  c526baf9  0113767b  99184ffa  ae5f95ac  d56cc66c
+kuwahara-34c1fdf-half/hinted               6/4  9415330d  edcf1e5b  7d2fa958  ede5873b  ebb4a30d
+kuwahara-34c1fdf-half/hinted-inner         6/1  9415330d  edcf1e5b  7d2fa958  ede5873b  ebb4a30d
+kuwahara-34c1fdf-half/manual               2/0  066d596a  948acc9b  423bd81f  53f268d2  5883614f
+kuwahara-34c1fdf-half/enable               6/0  c526baf9  0113767b  99184ffa  ae5f95ac  d56cc66c
+kuwahara-34c1fdf-half/disable              6/0  376a12c6  6d6a665d  5db23657  87f382b1  144145b8
+kuwahara-34c1fdf-half/disable-inner        6/0  c526baf9  0113767b  99184ffa  ae5f95ac  d56cc66c
+kuwahara-34c1fdf-half/disable-outer        6/0  376a12c6  6d6a665d  5db23657  87f382b1  144145b8
+kuwahara-4631ff0-half/rolled               5/0  a2eba9d2  b1bfb03f  f9e54148  3a0d92cb  ef3a1af7
+kuwahara-4631ff0-half/hinted               5/3  a2952618  b93fa871  c9ceca16  dc9c6c80  a3d6cd11
+kuwahara-4631ff0-half/hinted-inner         5/1  a2952618  b93fa871  c9ceca16  dc9c6c80  a3d6cd11
+kuwahara-4631ff0-half/manual               2/0  3ff9acee  04d1b33b  ece12c5f  9beb5871  8203fb2f
+kuwahara-4631ff0-half/disable              5/0  f2e3b789  28840dec  abcd259f  38247e94  d939c3fd
+kuwahara-4631ff0-half/disable-inner        5/0  a2eba9d2  b1bfb03f  f9e54148  3a0d92cb  ef3a1af7
+kuwahara-4631ff0-half/disable-outer        5/0  f2e3b789  28840dec  abcd259f  38247e94  d939c3fd
+
+G13 code                                      back-br  cmpsel  float  stack  instrs  undecoded
+kuwahara-34c1fdf-half/rolled        c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/hinted        9415330d       2      55    516      0     781          0
+kuwahara-34c1fdf-half/hinted-inner  9415330d       2      55    516      0     781          0
+kuwahara-34c1fdf-half/manual        066d596a       2      51    467      0     729          0
+kuwahara-34c1fdf-half/enable        c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/disable       376a12c6       6     424    157      8     738          0
+kuwahara-34c1fdf-half/disable-inner c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/disable-outer 376a12c6       6     424    157      8     738          0
+kuwahara-4631ff0-half/rolled        a2eba9d2       3     272    357     12     873          0
+kuwahara-4631ff0-half/hinted        a2952618       2      57    521      0     802          0
+kuwahara-4631ff0-half/hinted-inner  a2952618       2      57    521      0     802          0
+kuwahara-4631ff0-half/manual        3ff9acee       2      53    472      0     749          0
+kuwahara-4631ff0-half/disable       f2e3b789       5     428    155     10     742          0
+kuwahara-4631ff0-half/disable-inner a2eba9d2       3     272    357     12     873          0
+kuwahara-4631ff0-half/disable-outer f2e3b789       5     428    155     10     742          0
+
+runtime check on applegpu_g17s: 15 of 15 kernels match
+
+macOS 26.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s  [3] g17g=g17s
+
+code bytes                           AIR loops       [0]       [1]       [2]       [3]
+kuwahara-34c1fdf-half/rolled               6/0      6244      7388      7212      7258
+kuwahara-34c1fdf-half/hinted               6/4      5138      7110      6710      5870
+kuwahara-34c1fdf-half/hinted-inner         6/1      5138      7110      6710      5870
+kuwahara-34c1fdf-half/manual               2/0      4912      5968      5720      5544
+kuwahara-34c1fdf-half/enable               6/0      6244      7388      7212      7258
+kuwahara-34c1fdf-half/disable              6/0      6090      7172      6996      6956
+kuwahara-34c1fdf-half/disable-inner        6/0      6244      7388      7212      7258
+kuwahara-34c1fdf-half/disable-outer        6/0      6090      7172      6996      6956
+kuwahara-4631ff0-half/rolled               5/0      6408      7516      7316      7382
+kuwahara-4631ff0-half/hinted               5/3      5272      7312      6856      6068
+kuwahara-4631ff0-half/hinted-inner         5/1      5272      7312      6856      6068
+kuwahara-4631ff0-half/manual               2/0      5050      6260      5988      5742
+kuwahara-4631ff0-half/disable              5/0      6166      7080      6928      6952
+kuwahara-4631ff0-half/disable-inner        5/0      6408      7516      7316      7382
+kuwahara-4631ff0-half/disable-outer        5/0      6166      7080      6928      6952
+
+code hash                            AIR loops       [0]       [1]       [2]       [3]
+kuwahara-34c1fdf-half/rolled               6/0  c526baf9  0113767b  99184ffa  ae5f95ac
+kuwahara-34c1fdf-half/hinted               6/4  9415330d  edcf1e5b  7d2fa958  ede5873b
+kuwahara-34c1fdf-half/hinted-inner         6/1  9415330d  edcf1e5b  7d2fa958  ede5873b
+kuwahara-34c1fdf-half/manual               2/0  066d596a  948acc9b  423bd81f  53f268d2
+kuwahara-34c1fdf-half/enable               6/0  c526baf9  0113767b  99184ffa  ae5f95ac
+kuwahara-34c1fdf-half/disable              6/0  376a12c6  6d6a665d  5db23657  87f382b1
+kuwahara-34c1fdf-half/disable-inner        6/0  c526baf9  0113767b  99184ffa  ae5f95ac
+kuwahara-34c1fdf-half/disable-outer        6/0  376a12c6  6d6a665d  5db23657  87f382b1
+kuwahara-4631ff0-half/rolled               5/0  a2eba9d2  b1bfb03f  f9e54148  3a0d92cb
+kuwahara-4631ff0-half/hinted               5/3  a2952618  fb40f486  4dd0cd96  dc9c6c80
+kuwahara-4631ff0-half/hinted-inner         5/1  a2952618  fb40f486  4dd0cd96  dc9c6c80
+kuwahara-4631ff0-half/manual               2/0  3ff9acee  04d1b33b  ece12c5f  9beb5871
+kuwahara-4631ff0-half/disable              5/0  f2e3b789  28840dec  abcd259f  38247e94
+kuwahara-4631ff0-half/disable-inner        5/0  a2eba9d2  b1bfb03f  f9e54148  3a0d92cb
+kuwahara-4631ff0-half/disable-outer        5/0  f2e3b789  28840dec  abcd259f  38247e94
+
+G13 code                                      back-br  cmpsel  float  stack  instrs  undecoded
+kuwahara-34c1fdf-half/rolled        c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/hinted        9415330d       2      55    516      0     781          0
+kuwahara-34c1fdf-half/hinted-inner  9415330d       2      55    516      0     781          0
+kuwahara-34c1fdf-half/manual        066d596a       2      51    467      0     729          0
+kuwahara-34c1fdf-half/enable        c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/disable       376a12c6       6     424    157      8     738          0
+kuwahara-34c1fdf-half/disable-inner c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/disable-outer 376a12c6       6     424    157      8     738          0
+kuwahara-4631ff0-half/rolled        a2eba9d2       3     272    357     12     873          0
+kuwahara-4631ff0-half/hinted        a2952618       2      57    521      0     802          0
+kuwahara-4631ff0-half/hinted-inner  a2952618       2      57    521      0     802          0
+kuwahara-4631ff0-half/manual        3ff9acee       2      53    472      0     749          0
+kuwahara-4631ff0-half/disable       f2e3b789       5     428    155     10     742          0
+kuwahara-4631ff0-half/disable-inner a2eba9d2       3     272    357     12     873          0
+kuwahara-4631ff0-half/disable-outer f2e3b789       5     428    155     10     742          0
+
+macOS 15.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s
+
+code bytes                           AIR loops       [0]       [1]       [2]
+kuwahara-34c1fdf-half/rolled               6/0      6244      7472      7280
+kuwahara-34c1fdf-half/hinted               6/4      5138      7042      6578
+kuwahara-34c1fdf-half/hinted-inner         6/1      5138      7042      6578
+kuwahara-34c1fdf-half/manual               2/0      4912      5950      5702
+kuwahara-34c1fdf-half/enable               6/0      6244      7472      7280
+kuwahara-34c1fdf-half/disable              6/0      6090      7098      6946
+kuwahara-34c1fdf-half/disable-inner        6/0      6244      7472      7280
+kuwahara-34c1fdf-half/disable-outer        6/0      6090      7098      6946
+kuwahara-4631ff0-half/rolled               5/0      6408      7508      7316
+kuwahara-4631ff0-half/hinted               5/3      5272      7344      6880
+kuwahara-4631ff0-half/hinted-inner         5/1      5272      7344      6880
+kuwahara-4631ff0-half/manual               2/0      5050      6218      5946
+kuwahara-4631ff0-half/disable              5/0      6166      7086      6926
+kuwahara-4631ff0-half/disable-inner        5/0      6408      7508      7316
+kuwahara-4631ff0-half/disable-outer        5/0      6166      7086      6926
+
+code hash                            AIR loops       [0]       [1]       [2]
+kuwahara-34c1fdf-half/rolled               6/0  c526baf9  2bbd3d0e  e5c22388
+kuwahara-34c1fdf-half/hinted               6/4  9415330d  6dd43822  d8d33b03
+kuwahara-34c1fdf-half/hinted-inner         6/1  9415330d  6dd43822  d8d33b03
+kuwahara-34c1fdf-half/manual               2/0  066d596a  2d310aff  12cdfb9c
+kuwahara-34c1fdf-half/enable               6/0  c526baf9  2bbd3d0e  e5c22388
+kuwahara-34c1fdf-half/disable              6/0  376a12c6  991d245f  2f6d16dd
+kuwahara-34c1fdf-half/disable-inner        6/0  c526baf9  2bbd3d0e  e5c22388
+kuwahara-34c1fdf-half/disable-outer        6/0  376a12c6  991d245f  2f6d16dd
+kuwahara-4631ff0-half/rolled               5/0  a2eba9d2  7d9e4835  8e64e3ed
+kuwahara-4631ff0-half/hinted               5/3  a2952618  fd59c6bd  e203e5c3
+kuwahara-4631ff0-half/hinted-inner         5/1  a2952618  fd59c6bd  e203e5c3
+kuwahara-4631ff0-half/manual               2/0  3ff9acee  f18529c8  b3522d1b
+kuwahara-4631ff0-half/disable              5/0  f2e3b789  3d81467d  c8a19ed0
+kuwahara-4631ff0-half/disable-inner        5/0  a2eba9d2  7d9e4835  8e64e3ed
+kuwahara-4631ff0-half/disable-outer        5/0  f2e3b789  3d81467d  c8a19ed0
+
+G13 code                                      back-br  cmpsel  float  stack  instrs  undecoded
+kuwahara-34c1fdf-half/rolled        c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/hinted        9415330d       2      55    516      0     781          0
+kuwahara-34c1fdf-half/hinted-inner  9415330d       2      55    516      0     781          0
+kuwahara-34c1fdf-half/manual        066d596a       2      51    467      0     729          0
+kuwahara-34c1fdf-half/enable        c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/disable       376a12c6       6     424    157      8     738          0
+kuwahara-34c1fdf-half/disable-inner c526baf9       3     268    355      8     855          0
+kuwahara-34c1fdf-half/disable-outer 376a12c6       6     424    157      8     738          0
+kuwahara-4631ff0-half/rolled        a2eba9d2       3     272    357     12     873          0
+kuwahara-4631ff0-half/hinted        a2952618       2      57    521      0     802          0
+kuwahara-4631ff0-half/hinted-inner  a2952618       2      57    521      0     802          0
+kuwahara-4631ff0-half/manual        3ff9acee       2      53    472      0     749          0
+kuwahara-4631ff0-half/disable       f2e3b789       5     428    155     10     742          0
+kuwahara-4631ff0-half/disable-inner a2eba9d2       3     272    357     12     873          0
+kuwahara-4631ff0-half/disable-outer f2e3b789       5     428    155     10     742          0
+
+macOS 14.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15d
+
+code bytes                           AIR loops       [0]       [1]       [2]
+kuwahara-34c1fdf-half/rolled               6/0      6174      7288      7120
+kuwahara-34c1fdf-half/hinted               6/4      5074      6998      6574
+kuwahara-34c1fdf-half/hinted-inner         6/1      5074      6998      6574
+kuwahara-34c1fdf-half/manual               2/0      4852      5912      5632
+kuwahara-34c1fdf-half/enable               6/0      6174      7288      7120
+kuwahara-34c1fdf-half/disable              6/0      6112      7058      6906
+kuwahara-34c1fdf-half/disable-inner        6/0      6174      7288      7120
+kuwahara-34c1fdf-half/disable-outer        6/0      6112      7058      6906
+kuwahara-4631ff0-half/rolled               5/0      6328      7558      7350
+kuwahara-4631ff0-half/hinted               5/3      5216      7208      6736
+kuwahara-4631ff0-half/hinted-inner         5/1      5216      7208      6736
+kuwahara-4631ff0-half/manual               2/0      4988      6068      5812
+kuwahara-4631ff0-half/disable              5/0      6188      7068      6908
+kuwahara-4631ff0-half/disable-inner        5/0      6328      7558      7350
+kuwahara-4631ff0-half/disable-outer        5/0      6188      7068      6908
+
+code hash                            AIR loops       [0]       [1]       [2]
+kuwahara-34c1fdf-half/rolled               6/0  a2fb57db  bf9d391d  96d4f25d
+kuwahara-34c1fdf-half/hinted               6/4  221562d6  50138da3  362ad99a
+kuwahara-34c1fdf-half/hinted-inner         6/1  221562d6  50138da3  362ad99a
+kuwahara-34c1fdf-half/manual               2/0  f0985dad  63d4c0b9  52927f47
+kuwahara-34c1fdf-half/enable               6/0  a2fb57db  bf9d391d  96d4f25d
+kuwahara-34c1fdf-half/disable              6/0  d2087328  dbbdafe0  823ca257
+kuwahara-34c1fdf-half/disable-inner        6/0  a2fb57db  bf9d391d  96d4f25d
+kuwahara-34c1fdf-half/disable-outer        6/0  d2087328  dbbdafe0  823ca257
+kuwahara-4631ff0-half/rolled               5/0  2b188f1b  93c2fea0  3ac1d74c
+kuwahara-4631ff0-half/hinted               5/3  ae170a05  b5edaa78  56015445
+kuwahara-4631ff0-half/hinted-inner         5/1  ae170a05  b5edaa78  56015445
+kuwahara-4631ff0-half/manual               2/0  d12693a7  81dde3dc  56bdc0cf
+kuwahara-4631ff0-half/disable              5/0  f97c0aa6  0ed2a087  4c76b110
+kuwahara-4631ff0-half/disable-inner        5/0  2b188f1b  93c2fea0  3ac1d74c
+kuwahara-4631ff0-half/disable-outer        5/0  f97c0aa6  0ed2a087  4c76b110
+
+G13 code                                      back-br  cmpsel  float  stack  instrs  undecoded
+kuwahara-34c1fdf-half/rolled        a2fb57db       3     268    340      8     840          0
+kuwahara-34c1fdf-half/hinted        221562d6       2      55    501      0     766          0
+kuwahara-34c1fdf-half/hinted-inner  221562d6       2      55    501      0     766          0
+kuwahara-34c1fdf-half/manual        f0985dad       2      51    452      0     714          0
+kuwahara-34c1fdf-half/enable        a2fb57db       3     268    340      8     840          0
+kuwahara-34c1fdf-half/disable       d2087328       6     424    156      8     737          0
+kuwahara-34c1fdf-half/disable-inner a2fb57db       3     268    340      8     840          0
+kuwahara-34c1fdf-half/disable-outer d2087328       6     424    156      8     737          0
+kuwahara-4631ff0-half/rolled        2b188f1b       3     272    342     12     858          0
+kuwahara-4631ff0-half/hinted        ae170a05       2      57    506      0     787          0
+kuwahara-4631ff0-half/hinted-inner  ae170a05       2      57    506      0     787          0
+kuwahara-4631ff0-half/manual        d12693a7       2      53    457      0     734          0
+kuwahara-4631ff0-half/disable       f97c0aa6       5     428    154     10     741          0
+kuwahara-4631ff0-half/disable-inner 2b188f1b       3     272    342     12     858          0
+kuwahara-4631ff0-half/disable-outer f97c0aa6       5     428    154     10     741          0

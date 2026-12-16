@@ -1,0 +1,806 @@
+
+macOS default
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s  [3] g17g=g17s  [4] g17d
+
+code bytes                   AIR loops       [0]       [1]       [2]       [3]       [4]
+guard-8/rolled:rolled:none         4/0      1666      1076      1052      1050      1054
+guard-8/full:rolled:none           4/1      1666      1076      1052      1050      1054
+guard-8/full:full:none             4/3      1666      1076      1052      1050      1054
+guard-8/manual:manual:none         1/0      1680      1080      1056      1048      1058
+guard-8/rolled:rolled:tint         4/0      1666      1076      1052      1050      1054
+guard-8/full:full:tint             4/3      1666      1076      1052      1050      1054
+guard-8/rolled:rolled:naga         4/0      2736      2870      2846      2864      2856
+guard-8/full:full:naga             4/3      2736      2870      2846      2864      2856
+guard-9/rolled:rolled:none         4/0      1868      1180      1156      1162      1158
+guard-9/full:rolled:none           4/1      1868      1180      1156      1162      1158
+guard-9/full:full:none             4/3      1868      1180      1156      1162      1158
+guard-9/manual:manual:none         1/0      1892      1208      1184      1142      1186
+guard-9/rolled:rolled:tint         4/0      1868      1180      1156      1162      1158
+guard-9/full:full:tint             4/3      1868      1180      1156      1162      1158
+guard-9/rolled:rolled:naga         4/0      1196      1282      1234      1260      1266
+guard-9/full:full:naga             4/3      1196      1282      1234      1260      1266
+guard-10/rolled:rolled:none        4/0      2072      1288      1264      1274      1266
+guard-10/full:rolled:none          4/1      2072      1288      1264      1274      1266
+guard-10/full:full:none            4/3      2072      1288      1264      1274      1266
+guard-10/manual:manual:none        1/0      2100      1302      1278      1270      1280
+guard-10/rolled:rolled:tint        4/0      2072      1288      1264      1274      1266
+guard-10/full:full:tint            4/3      2072      1288      1264      1274      1266
+guard-10/rolled:rolled:naga        4/0      1232      1320      1272      1312      1304
+guard-10/full:full:naga            4/3      1232      1320      1272      1312      1304
+guard-11/rolled:rolled:none        4/0      1468      1872      1784      1774      1784
+guard-11/full:rolled:none          4/1      2276      1444      1420      1428      1420
+guard-11/full:full:none            4/3      2276      1444      1420      1428      1420
+guard-11/manual:manual:none        1/0      2316      1448      1424      1394      1426
+guard-11/rolled:rolled:tint        4/0      1446      1840      1752      1736      1746
+guard-11/full:full:tint            4/3      2276      1444      1420      1428      1420
+guard-11/rolled:rolled:naga        4/0      1268      1374      1326      1344      1358
+guard-11/full:full:naga            4/3      1268      1374      1326      1344      1358
+guard-12/rolled:rolled:none        4/0      1830      2210      2106      2164      2156
+guard-12/full:rolled:none          4/1      2482      1618      1594      1670      1594
+guard-12/full:full:none            4/3      2482      1618      1594      1670      1594
+guard-12/manual:manual:none        1/0      2524      1644      1620      1656      1620
+guard-12/rolled:rolled:tint        4/0      1786      2148      2044      2086      2082
+guard-12/full:full:tint            4/3      2482      1618      1594      1670      1594
+guard-12/rolled:rolled:naga        4/0      1300      1402      1354      1372      1378
+guard-12/full:full:naga            4/3      1300      1402      1354      1372      1378
+guard-16/rolled:rolled:none        4/0      2104      2688      2584      2544      2544
+guard-16/full:rolled:none          4/1      3304      2396      2372      2364      2338
+guard-16/full:full:none            4/3      3304      2396      2372      2364      2338
+guard-16/manual:manual:none        1/0      3356      2456      2432      2414      2396
+guard-16/rolled:rolled:tint        4/0      2104      2688      2584      2544      2544
+guard-16/full:full:tint            4/3      3304      2396      2372      2364      2338
+guard-16/rolled:rolled:naga        4/0      1410      1536      1488      1514      1504
+guard-16/full:full:naga            4/3      1410      1536      1488      1514      1504
+guard-24/rolled:rolled:none        4/0      1462      1288      1184      1222      1216
+guard-24/full:rolled:none          4/1      3872      6116      5636      5296      5288
+guard-24/full:full:none            4/3      4950      5342      4790      3758      3746
+guard-24/manual:manual:none        1/0      4978      5568      4896      3628      3892
+guard-24/rolled:rolled:tint        4/0      1418      1224      1120      1146      1140
+guard-24/full:full:tint            4/3      4950      5342      4790      3758      3746
+guard-24/rolled:rolled:naga        4/0      1040       998       934       946       948
+guard-24/full:full:naga            4/3      1040       998       934       946       948
+guard-32/rolled:rolled:none        4/0      1366      1156      1052      1066      1060
+guard-32/full:rolled:none          4/1      5908      8818      8130      7376      7342
+guard-32/full:full:none            4/3      9200      8616      7616      6208      6188
+guard-32/manual:manual:none        1/0      9252      8860      7460      6480      6464
+guard-32/rolled:rolled:tint        4/0      1366      1156      1052      1066      1060
+guard-32/full:full:tint            4/3      9200      8616      7616      6208      6188
+guard-32/rolled:rolled:naga        4/0      1020       974       910       914       916
+guard-32/full:full:naga            4/3      1020       974       910       914       916
+
+code hash                    AIR loops       [0]       [1]       [2]       [3]       [4]
+guard-8/rolled:rolled:none         4/0  7106af44  da9d48e8  b9e50a26  5b1a8f42  090a496b
+guard-8/full:rolled:none           4/1  7106af44  da9d48e8  b9e50a26  5b1a8f42  090a496b
+guard-8/full:full:none             4/3  7106af44  da9d48e8  b9e50a26  5b1a8f42  090a496b
+guard-8/manual:manual:none         1/0  109cbb46  0570fc2f  0d77b6ea  1a601512  646a873d
+guard-8/rolled:rolled:tint         4/0  7106af44  da9d48e8  b9e50a26  5b1a8f42  090a496b
+guard-8/full:full:tint             4/3  7106af44  da9d48e8  b9e50a26  5b1a8f42  090a496b
+guard-8/rolled:rolled:naga         4/0  887249e6  a3e4de25  49bb479e  63570136  4d62218b
+guard-8/full:full:naga             4/3  887249e6  a3e4de25  49bb479e  63570136  4d62218b
+guard-9/rolled:rolled:none         4/0  297f3235  a3f7e18b  cb081d05  8386c703  4fe493b9
+guard-9/full:rolled:none           4/1  297f3235  a3f7e18b  cb081d05  8386c703  4fe493b9
+guard-9/full:full:none             4/3  297f3235  a3f7e18b  cb081d05  8386c703  4fe493b9
+guard-9/manual:manual:none         1/0  3ce422e8  7d88b299  35166ff3  2ded8a51  426e4526
+guard-9/rolled:rolled:tint         4/0  297f3235  a3f7e18b  cb081d05  8386c703  4fe493b9
+guard-9/full:full:tint             4/3  297f3235  a3f7e18b  cb081d05  8386c703  4fe493b9
+guard-9/rolled:rolled:naga         4/0  59784ed3  efe07633  f9ee8a90  32868033  be929af6
+guard-9/full:full:naga             4/3  59784ed3  efe07633  f9ee8a90  32868033  be929af6
+guard-10/rolled:rolled:none        4/0  7699273a  d5f18502  d71710f7  c40b7134  2fb76c38
+guard-10/full:rolled:none          4/1  7699273a  d5f18502  d71710f7  c40b7134  2fb76c38
+guard-10/full:full:none            4/3  7699273a  d5f18502  d71710f7  c40b7134  2fb76c38
+guard-10/manual:manual:none        1/0  0d761168  36154f78  43f830ba  fcfa1e26  ad73f359
+guard-10/rolled:rolled:tint        4/0  7699273a  d5f18502  d71710f7  c40b7134  2fb76c38
+guard-10/full:full:tint            4/3  7699273a  d5f18502  d71710f7  c40b7134  2fb76c38
+guard-10/rolled:rolled:naga        4/0  d36534e0  fec8e0d3  c90e5c67  ec329c27  83a7dcb4
+guard-10/full:full:naga            4/3  d36534e0  fec8e0d3  c90e5c67  ec329c27  83a7dcb4
+guard-11/rolled:rolled:none        4/0  7b7ebb2a  47ab6b38  13172855  ae356029  f4630287
+guard-11/full:rolled:none          4/1  22bb5f61  c20d8bb7  9f32046a  9ed8a9b0  61081b53
+guard-11/full:full:none            4/3  22bb5f61  c20d8bb7  9f32046a  9ed8a9b0  61081b53
+guard-11/manual:manual:none        1/0  168a57d1  1ab7ea73  2c1508e7  d9cfe463  e7f3d3c3
+guard-11/rolled:rolled:tint        4/0  ba6ead01  18b58cce  c0b578ce  2c60a7a2  aeb2e421
+guard-11/full:full:tint            4/3  22bb5f61  c20d8bb7  9f32046a  9ed8a9b0  61081b53
+guard-11/rolled:rolled:naga        4/0  7fa4078c  486e6064  9f229f9c  33af5b2d  b9ab75d3
+guard-11/full:full:naga            4/3  7fa4078c  486e6064  9f229f9c  33af5b2d  b9ab75d3
+guard-12/rolled:rolled:none        4/0  7e9d4b4f  28df39a1  8be44f05  03e7c989  7f51a0ca
+guard-12/full:rolled:none          4/1  a982e9a9  6b93edfc  e1da75af  c7b80028  3f2ef3e7
+guard-12/full:full:none            4/3  a982e9a9  6b93edfc  e1da75af  c7b80028  3f2ef3e7
+guard-12/manual:manual:none        1/0  e7b6f232  fed3bfe1  4c68d8e9  f57e96d2  36200418
+guard-12/rolled:rolled:tint        4/0  f1cc4644  42aee3f3  4f9449d1  8db5fd5b  d48d886c
+guard-12/full:full:tint            4/3  a982e9a9  6b93edfc  e1da75af  c7b80028  3f2ef3e7
+guard-12/rolled:rolled:naga        4/0  617ee131  46460a5d  04b3c017  b27fabf7  91c9c77b
+guard-12/full:full:naga            4/3  617ee131  46460a5d  04b3c017  b27fabf7  91c9c77b
+guard-16/rolled:rolled:none        4/0  d7829c31  9b29907f  f1b6f6de  db7d7278  9d74d2fe
+guard-16/full:rolled:none          4/1  8af23e89  cfa8ce3d  8e53c477  5c3ffcc4  a4fa7dde
+guard-16/full:full:none            4/3  8af23e89  cfa8ce3d  8e53c477  5c3ffcc4  a4fa7dde
+guard-16/manual:manual:none        1/0  f3f5aa32  536222e3  235b0db9  b0192325  1e374d61
+guard-16/rolled:rolled:tint        4/0  d7829c31  9b29907f  f1b6f6de  db7d7278  9d74d2fe
+guard-16/full:full:tint            4/3  8af23e89  cfa8ce3d  8e53c477  5c3ffcc4  a4fa7dde
+guard-16/rolled:rolled:naga        4/0  d04b0d6e  b3eb6335  53563365  15f20266  dfd1f586
+guard-16/full:full:naga            4/3  d04b0d6e  b3eb6335  53563365  15f20266  dfd1f586
+guard-24/rolled:rolled:none        4/0  b3f0cb05  694bd146  7ff784a8  0388ffab  8fc9afad
+guard-24/full:rolled:none          4/1  b11bb33a  8e46d296  1d0ce6e7  e5813a9f  f6d5b31b
+guard-24/full:full:none            4/3  de36ea4d  50e0c7e0  2e91f44c  3225ed8c  c7a2d903
+guard-24/manual:manual:none        1/0  1453b89f  e86f55ac  1b03efce  156e47ec  4b66f8b4
+guard-24/rolled:rolled:tint        4/0  9ea28605  51162ab3  ba30ed39  71ce9b88  046a891f
+guard-24/full:full:tint            4/3  de36ea4d  50e0c7e0  2e91f44c  3225ed8c  c7a2d903
+guard-24/rolled:rolled:naga        4/0  80aa77ee  e5de9454  53920738  651dd9db  32859fd4
+guard-24/full:full:naga            4/3  80aa77ee  e5de9454  53920738  651dd9db  32859fd4
+guard-32/rolled:rolled:none        4/0  b121be7d  8e76e594  048be3fc  9ce4e01f  be9b478e
+guard-32/full:rolled:none          4/1  7eeaf10f  26eeed1c  5ff2d874  1ce58df8  e7828447
+guard-32/full:full:none            4/3  caeb8930  b298902d  8bd8a3d1  680716ec  a9b0e469
+guard-32/manual:manual:none        1/0  ef7ad2b6  58357e4a  5a178dd4  aed752fc  3713eb91
+guard-32/rolled:rolled:tint        4/0  b121be7d  8e76e594  048be3fc  9ce4e01f  be9b478e
+guard-32/full:full:tint            4/3  caeb8930  b298902d  8bd8a3d1  680716ec  a9b0e469
+guard-32/rolled:rolled:naga        4/0  d15f8cbe  e5aa4097  220d1f0b  81e16665  1227241d
+guard-32/full:full:naga            4/3  d15f8cbe  e5aa4097  220d1f0b  81e16665  1227241d
+
+G13 code                              back-br  cmpsel  float  stack  instrs  undecoded
+guard-8/rolled:rolled:none  7106af44       1       8    119      0     225          0
+guard-8/full:rolled:none    7106af44       1       8    119      0     225          0
+guard-8/full:full:none      7106af44       1       8    119      0     225          0
+guard-8/manual:manual:none  109cbb46       1       8    119      0     225          0
+guard-8/rolled:rolled:tint  7106af44       1       8    119      0     225          0
+guard-8/full:full:tint      7106af44       1       8    119      0     225          0
+guard-8/rolled:rolled:naga  887249e6       4     216     15      0     300          0
+guard-8/full:full:naga      887249e6       4     216     15      0     300          0
+guard-9/rolled:rolled:none  297f3235       1       9    134      0     251          0
+guard-9/full:rolled:none    297f3235       1       9    134      0     251          0
+guard-9/full:full:none      297f3235       1       9    134      0     251          0
+guard-9/manual:manual:none  3ce422e8       1       9    134      0     251          0
+guard-9/rolled:rolled:tint  297f3235       1       9    134      0     251          0
+guard-9/full:full:tint      297f3235       1       9    134      0     251          0
+guard-9/rolled:rolled:naga  59784ed3       4      45     15      7     161          0
+guard-9/full:full:naga      59784ed3       4      45     15      7     161          0
+guard-10/rolled:rolled:none 7699273a       1      10    149      0     277          0
+guard-10/full:rolled:none   7699273a       1      10    149      0     277          0
+guard-10/full:full:none     7699273a       1      10    149      0     277          0
+guard-10/manual:manual:none 0d761168       1      10    149      0     277          0
+guard-10/rolled:rolled:tint 7699273a       1      10    149      0     277          0
+guard-10/full:full:tint     7699273a       1      10    149      0     277          0
+guard-10/rolled:rolled:naga d36534e0       4      49     15      7     165          0
+guard-10/full:full:naga     d36534e0       4      49     15      7     165          0
+guard-11/rolled:rolled:none 7b7ebb2a       2      36     65     27     200          0
+guard-11/full:rolled:none   22bb5f61       1      11    164      0     303          0
+guard-11/full:full:none     22bb5f61       1      11    164      0     303          0
+guard-11/manual:manual:none 168a57d1       1      11    164      0     303          0
+guard-11/rolled:rolled:tint ba6ead01       2      36     65     27     197          0
+guard-11/full:full:tint     22bb5f61       1      11    164      0     303          0
+guard-11/rolled:rolled:naga 7fa4078c       4      53     15      7     169          0
+guard-11/full:full:naga     7fa4078c       4      53     15      7     169          0
+guard-12/rolled:rolled:none 7e9d4b4f       2      43     80     33     248          0
+guard-12/full:rolled:none   a982e9a9       1      12    179      0     329          0
+guard-12/full:full:none     a982e9a9       1      12    179      0     329          0
+guard-12/manual:manual:none e7b6f232       1      12    179      0     329          0
+guard-12/rolled:rolled:tint f1cc4644       2      43     80     33     242          0
+guard-12/full:full:tint     a982e9a9       1      12    179      0     329          0
+guard-12/rolled:rolled:naga 617ee131       4      57     15      7     173          0
+guard-12/full:full:naga     617ee131       4      57     15      7     173          0
+guard-16/rolled:rolled:none d7829c31       2      55    100     41     284          0
+guard-16/full:rolled:none   8af23e89       1      16    239      0     433          0
+guard-16/full:full:none     8af23e89       1      16    239      0     433          0
+guard-16/manual:manual:none f3f5aa32       1      16    239      0     433          0
+guard-16/rolled:rolled:tint d7829c31       2      55    100     41     284          0
+guard-16/full:full:tint     8af23e89       1      16    239      0     433          0
+guard-16/rolled:rolled:naga d04b0d6e       4      74     15      7     187          0
+guard-16/full:full:naga     d04b0d6e       4      74     15      7     187          0
+guard-24/rolled:rolled:none b3f0cb05       4      24     40     21     192          0
+guard-24/full:rolled:none   b11bb33a       3      59    259     86     497          0
+guard-24/full:full:none     de36ea4d       1      24    359      0     641          0
+guard-24/manual:manual:none 1453b89f       1      24    359      0     641          0
+guard-24/rolled:rolled:tint 9ea28605       4      24     40     21     186          0
+guard-24/full:full:tint     de36ea4d       1      24    359      0     641          0
+guard-24/rolled:rolled:naga 80aa77ee       4      15     15     11     142          0
+guard-24/full:full:naga     80aa77ee       4      15     15     11     142          0
+guard-32/rolled:rolled:none b121be7d       4      24     40     21     180          0
+guard-32/full:rolled:none   7eeaf10f       3      75    339    234     785          0
+guard-32/full:full:none     caeb8930       1      32    479    291    1283          0
+guard-32/manual:manual:none ef7ad2b6       1      32    479    297    1295          0
+guard-32/rolled:rolled:tint b121be7d       4      24     40     21     180          0
+guard-32/full:full:tint     caeb8930       1      32    479    291    1283          0
+guard-32/rolled:rolled:naga d15f8cbe       4      16     15     11     140          0
+guard-32/full:full:naga     d15f8cbe       4      16     15     11     140          0
+
+runtime check on applegpu_g17s: 64 of 64 kernels match
+
+macOS 26.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s  [3] g17g=g17s
+
+code bytes                   AIR loops       [0]       [1]       [2]       [3]
+guard-8/rolled:rolled:none         4/0      1666      1076      1052      1050
+guard-8/full:rolled:none           4/1      1666      1076      1052      1050
+guard-8/full:full:none             4/3      1666      1076      1052      1050
+guard-8/manual:manual:none         1/0      1680      1080      1056      1048
+guard-8/rolled:rolled:tint         4/0      1666      1076      1052      1050
+guard-8/full:full:tint             4/3      1666      1076      1052      1050
+guard-8/rolled:rolled:naga         4/0      2736      2870      2846      2864
+guard-8/full:full:naga             4/3      2736      2870      2846      2864
+guard-9/rolled:rolled:none         4/0      1868      1180      1156      1162
+guard-9/full:rolled:none           4/1      1868      1180      1156      1162
+guard-9/full:full:none             4/3      1868      1180      1156      1162
+guard-9/manual:manual:none         1/0      1892      1208      1184      1142
+guard-9/rolled:rolled:tint         4/0      1868      1180      1156      1162
+guard-9/full:full:tint             4/3      1868      1180      1156      1162
+guard-9/rolled:rolled:naga         4/0      1196      1282      1234      1260
+guard-9/full:full:naga             4/3      1196      1282      1234      1260
+guard-10/rolled:rolled:none        4/0      2072      1288      1264      1274
+guard-10/full:rolled:none          4/1      2072      1288      1264      1274
+guard-10/full:full:none            4/3      2072      1288      1264      1274
+guard-10/manual:manual:none        1/0      2100      1302      1278      1270
+guard-10/rolled:rolled:tint        4/0      2072      1288      1264      1274
+guard-10/full:full:tint            4/3      2072      1288      1264      1274
+guard-10/rolled:rolled:naga        4/0      1232      1320      1272      1312
+guard-10/full:full:naga            4/3      1232      1320      1272      1312
+guard-11/rolled:rolled:none        4/0      1468      1872      1784      1774
+guard-11/full:rolled:none          4/1      2276      1444      1420      1428
+guard-11/full:full:none            4/3      2276      1444      1420      1428
+guard-11/manual:manual:none        1/0      2316      1448      1424      1394
+guard-11/rolled:rolled:tint        4/0      1446      1840      1752      1736
+guard-11/full:full:tint            4/3      2276      1444      1420      1428
+guard-11/rolled:rolled:naga        4/0      1268      1374      1326      1344
+guard-11/full:full:naga            4/3      1268      1374      1326      1344
+guard-12/rolled:rolled:none        4/0      1830      2210      2106      2164
+guard-12/full:rolled:none          4/1      2482      1618      1594      1670
+guard-12/full:full:none            4/3      2482      1618      1594      1670
+guard-12/manual:manual:none        1/0      2524      1644      1620      1656
+guard-12/rolled:rolled:tint        4/0      1786      2148      2044      2086
+guard-12/full:full:tint            4/3      2482      1618      1594      1670
+guard-12/rolled:rolled:naga        4/0      1300      1402      1354      1372
+guard-12/full:full:naga            4/3      1300      1402      1354      1372
+guard-16/rolled:rolled:none        4/0      2104      2688      2584      2544
+guard-16/full:rolled:none          4/1      3304      2396      2372      2364
+guard-16/full:full:none            4/3      3304      2396      2372      2364
+guard-16/manual:manual:none        1/0      3356      2456      2432      2414
+guard-16/rolled:rolled:tint        4/0      2104      2688      2584      2544
+guard-16/full:full:tint            4/3      3304      2396      2372      2364
+guard-16/rolled:rolled:naga        4/0      1410      1536      1488      1514
+guard-16/full:full:naga            4/3      1410      1536      1488      1514
+guard-24/rolled:rolled:none        4/0      1462      1288      1184      1222
+guard-24/full:rolled:none          4/1      3872      6120      5640      5364
+guard-24/full:full:none            4/3      4950      5342      4790      3762
+guard-24/manual:manual:none        1/0      4978      5568      4896      3628
+guard-24/rolled:rolled:tint        4/0      1418      1224      1120      1146
+guard-24/full:full:tint            4/3      4950      5342      4790      3762
+guard-24/rolled:rolled:naga        4/0      1040       998       934       946
+guard-24/full:full:naga            4/3      1040       998       934       946
+guard-32/rolled:rolled:none        4/0      1366      1156      1052      1066
+guard-32/full:rolled:none          4/1      5908      8818      8130      7374
+guard-32/full:full:none            4/3      9200      8616      7616      6208
+guard-32/manual:manual:none        1/0      9252      8860      7460      6480
+guard-32/rolled:rolled:tint        4/0      1366      1156      1052      1066
+guard-32/full:full:tint            4/3      9200      8616      7616      6208
+guard-32/rolled:rolled:naga        4/0      1020       974       910       914
+guard-32/full:full:naga            4/3      1020       974       910       914
+
+code hash                    AIR loops       [0]       [1]       [2]       [3]
+guard-8/rolled:rolled:none         4/0  7106af44  da9d48e8  b9e50a26  5b1a8f42
+guard-8/full:rolled:none           4/1  7106af44  da9d48e8  b9e50a26  5b1a8f42
+guard-8/full:full:none             4/3  7106af44  da9d48e8  b9e50a26  5b1a8f42
+guard-8/manual:manual:none         1/0  109cbb46  0570fc2f  0d77b6ea  1a601512
+guard-8/rolled:rolled:tint         4/0  7106af44  da9d48e8  b9e50a26  5b1a8f42
+guard-8/full:full:tint             4/3  7106af44  da9d48e8  b9e50a26  5b1a8f42
+guard-8/rolled:rolled:naga         4/0  887249e6  a3e4de25  49bb479e  63570136
+guard-8/full:full:naga             4/3  887249e6  a3e4de25  49bb479e  63570136
+guard-9/rolled:rolled:none         4/0  297f3235  a3f7e18b  cb081d05  8386c703
+guard-9/full:rolled:none           4/1  297f3235  a3f7e18b  cb081d05  8386c703
+guard-9/full:full:none             4/3  297f3235  a3f7e18b  cb081d05  8386c703
+guard-9/manual:manual:none         1/0  3ce422e8  7d88b299  35166ff3  2ded8a51
+guard-9/rolled:rolled:tint         4/0  297f3235  a3f7e18b  cb081d05  8386c703
+guard-9/full:full:tint             4/3  297f3235  a3f7e18b  cb081d05  8386c703
+guard-9/rolled:rolled:naga         4/0  59784ed3  efe07633  f9ee8a90  32868033
+guard-9/full:full:naga             4/3  59784ed3  efe07633  f9ee8a90  32868033
+guard-10/rolled:rolled:none        4/0  7699273a  d5f18502  d71710f7  c40b7134
+guard-10/full:rolled:none          4/1  7699273a  d5f18502  d71710f7  c40b7134
+guard-10/full:full:none            4/3  7699273a  d5f18502  d71710f7  c40b7134
+guard-10/manual:manual:none        1/0  0d761168  36154f78  43f830ba  fcfa1e26
+guard-10/rolled:rolled:tint        4/0  7699273a  d5f18502  d71710f7  c40b7134
+guard-10/full:full:tint            4/3  7699273a  d5f18502  d71710f7  c40b7134
+guard-10/rolled:rolled:naga        4/0  d36534e0  fec8e0d3  c90e5c67  ec329c27
+guard-10/full:full:naga            4/3  d36534e0  fec8e0d3  c90e5c67  ec329c27
+guard-11/rolled:rolled:none        4/0  7b7ebb2a  47ab6b38  13172855  ae356029
+guard-11/full:rolled:none          4/1  22bb5f61  c20d8bb7  9f32046a  9ed8a9b0
+guard-11/full:full:none            4/3  22bb5f61  c20d8bb7  9f32046a  9ed8a9b0
+guard-11/manual:manual:none        1/0  168a57d1  1ab7ea73  2c1508e7  d9cfe463
+guard-11/rolled:rolled:tint        4/0  ba6ead01  18b58cce  c0b578ce  2c60a7a2
+guard-11/full:full:tint            4/3  22bb5f61  c20d8bb7  9f32046a  9ed8a9b0
+guard-11/rolled:rolled:naga        4/0  7fa4078c  486e6064  9f229f9c  33af5b2d
+guard-11/full:full:naga            4/3  7fa4078c  486e6064  9f229f9c  33af5b2d
+guard-12/rolled:rolled:none        4/0  7e9d4b4f  28df39a1  8be44f05  03e7c989
+guard-12/full:rolled:none          4/1  a982e9a9  6b93edfc  e1da75af  c7b80028
+guard-12/full:full:none            4/3  a982e9a9  6b93edfc  e1da75af  c7b80028
+guard-12/manual:manual:none        1/0  e7b6f232  fed3bfe1  4c68d8e9  f57e96d2
+guard-12/rolled:rolled:tint        4/0  f1cc4644  42aee3f3  4f9449d1  8db5fd5b
+guard-12/full:full:tint            4/3  a982e9a9  6b93edfc  e1da75af  c7b80028
+guard-12/rolled:rolled:naga        4/0  617ee131  46460a5d  04b3c017  b27fabf7
+guard-12/full:full:naga            4/3  617ee131  46460a5d  04b3c017  b27fabf7
+guard-16/rolled:rolled:none        4/0  d7829c31  9b29907f  f1b6f6de  db7d7278
+guard-16/full:rolled:none          4/1  8af23e89  cfa8ce3d  8e53c477  5c3ffcc4
+guard-16/full:full:none            4/3  8af23e89  cfa8ce3d  8e53c477  5c3ffcc4
+guard-16/manual:manual:none        1/0  f3f5aa32  536222e3  235b0db9  b0192325
+guard-16/rolled:rolled:tint        4/0  d7829c31  9b29907f  f1b6f6de  db7d7278
+guard-16/full:full:tint            4/3  8af23e89  cfa8ce3d  8e53c477  5c3ffcc4
+guard-16/rolled:rolled:naga        4/0  d04b0d6e  b3eb6335  53563365  15f20266
+guard-16/full:full:naga            4/3  d04b0d6e  b3eb6335  53563365  15f20266
+guard-24/rolled:rolled:none        4/0  b3f0cb05  694bd146  7ff784a8  0388ffab
+guard-24/full:rolled:none          4/1  b11bb33a  756ca9a8  1660891e  d8a9c2fc
+guard-24/full:full:none            4/3  de36ea4d  50e0c7e0  2e91f44c  0c76eadb
+guard-24/manual:manual:none        1/0  1453b89f  e86f55ac  1b03efce  156e47ec
+guard-24/rolled:rolled:tint        4/0  9ea28605  51162ab3  ba30ed39  71ce9b88
+guard-24/full:full:tint            4/3  de36ea4d  50e0c7e0  2e91f44c  0c76eadb
+guard-24/rolled:rolled:naga        4/0  80aa77ee  e5de9454  53920738  651dd9db
+guard-24/full:full:naga            4/3  80aa77ee  e5de9454  53920738  651dd9db
+guard-32/rolled:rolled:none        4/0  b121be7d  8e76e594  048be3fc  9ce4e01f
+guard-32/full:rolled:none          4/1  7eeaf10f  26eeed1c  5ff2d874  622db337
+guard-32/full:full:none            4/3  caeb8930  b298902d  8bd8a3d1  680716ec
+guard-32/manual:manual:none        1/0  ef7ad2b6  58357e4a  5a178dd4  aed752fc
+guard-32/rolled:rolled:tint        4/0  b121be7d  8e76e594  048be3fc  9ce4e01f
+guard-32/full:full:tint            4/3  caeb8930  b298902d  8bd8a3d1  680716ec
+guard-32/rolled:rolled:naga        4/0  d15f8cbe  e5aa4097  220d1f0b  81e16665
+guard-32/full:full:naga            4/3  d15f8cbe  e5aa4097  220d1f0b  81e16665
+
+G13 code                              back-br  cmpsel  float  stack  instrs  undecoded
+guard-8/rolled:rolled:none  7106af44       1       8    119      0     225          0
+guard-8/full:rolled:none    7106af44       1       8    119      0     225          0
+guard-8/full:full:none      7106af44       1       8    119      0     225          0
+guard-8/manual:manual:none  109cbb46       1       8    119      0     225          0
+guard-8/rolled:rolled:tint  7106af44       1       8    119      0     225          0
+guard-8/full:full:tint      7106af44       1       8    119      0     225          0
+guard-8/rolled:rolled:naga  887249e6       4     216     15      0     300          0
+guard-8/full:full:naga      887249e6       4     216     15      0     300          0
+guard-9/rolled:rolled:none  297f3235       1       9    134      0     251          0
+guard-9/full:rolled:none    297f3235       1       9    134      0     251          0
+guard-9/full:full:none      297f3235       1       9    134      0     251          0
+guard-9/manual:manual:none  3ce422e8       1       9    134      0     251          0
+guard-9/rolled:rolled:tint  297f3235       1       9    134      0     251          0
+guard-9/full:full:tint      297f3235       1       9    134      0     251          0
+guard-9/rolled:rolled:naga  59784ed3       4      45     15      7     161          0
+guard-9/full:full:naga      59784ed3       4      45     15      7     161          0
+guard-10/rolled:rolled:none 7699273a       1      10    149      0     277          0
+guard-10/full:rolled:none   7699273a       1      10    149      0     277          0
+guard-10/full:full:none     7699273a       1      10    149      0     277          0
+guard-10/manual:manual:none 0d761168       1      10    149      0     277          0
+guard-10/rolled:rolled:tint 7699273a       1      10    149      0     277          0
+guard-10/full:full:tint     7699273a       1      10    149      0     277          0
+guard-10/rolled:rolled:naga d36534e0       4      49     15      7     165          0
+guard-10/full:full:naga     d36534e0       4      49     15      7     165          0
+guard-11/rolled:rolled:none 7b7ebb2a       2      36     65     27     200          0
+guard-11/full:rolled:none   22bb5f61       1      11    164      0     303          0
+guard-11/full:full:none     22bb5f61       1      11    164      0     303          0
+guard-11/manual:manual:none 168a57d1       1      11    164      0     303          0
+guard-11/rolled:rolled:tint ba6ead01       2      36     65     27     197          0
+guard-11/full:full:tint     22bb5f61       1      11    164      0     303          0
+guard-11/rolled:rolled:naga 7fa4078c       4      53     15      7     169          0
+guard-11/full:full:naga     7fa4078c       4      53     15      7     169          0
+guard-12/rolled:rolled:none 7e9d4b4f       2      43     80     33     248          0
+guard-12/full:rolled:none   a982e9a9       1      12    179      0     329          0
+guard-12/full:full:none     a982e9a9       1      12    179      0     329          0
+guard-12/manual:manual:none e7b6f232       1      12    179      0     329          0
+guard-12/rolled:rolled:tint f1cc4644       2      43     80     33     242          0
+guard-12/full:full:tint     a982e9a9       1      12    179      0     329          0
+guard-12/rolled:rolled:naga 617ee131       4      57     15      7     173          0
+guard-12/full:full:naga     617ee131       4      57     15      7     173          0
+guard-16/rolled:rolled:none d7829c31       2      55    100     41     284          0
+guard-16/full:rolled:none   8af23e89       1      16    239      0     433          0
+guard-16/full:full:none     8af23e89       1      16    239      0     433          0
+guard-16/manual:manual:none f3f5aa32       1      16    239      0     433          0
+guard-16/rolled:rolled:tint d7829c31       2      55    100     41     284          0
+guard-16/full:full:tint     8af23e89       1      16    239      0     433          0
+guard-16/rolled:rolled:naga d04b0d6e       4      74     15      7     187          0
+guard-16/full:full:naga     d04b0d6e       4      74     15      7     187          0
+guard-24/rolled:rolled:none b3f0cb05       4      24     40     21     192          0
+guard-24/full:rolled:none   b11bb33a       3      59    259     86     497          0
+guard-24/full:full:none     de36ea4d       1      24    359      0     641          0
+guard-24/manual:manual:none 1453b89f       1      24    359      0     641          0
+guard-24/rolled:rolled:tint 9ea28605       4      24     40     21     186          0
+guard-24/full:full:tint     de36ea4d       1      24    359      0     641          0
+guard-24/rolled:rolled:naga 80aa77ee       4      15     15     11     142          0
+guard-24/full:full:naga     80aa77ee       4      15     15     11     142          0
+guard-32/rolled:rolled:none b121be7d       4      24     40     21     180          0
+guard-32/full:rolled:none   7eeaf10f       3      75    339    234     785          0
+guard-32/full:full:none     caeb8930       1      32    479    291    1283          0
+guard-32/manual:manual:none ef7ad2b6       1      32    479    297    1295          0
+guard-32/rolled:rolled:tint b121be7d       4      24     40     21     180          0
+guard-32/full:full:tint     caeb8930       1      32    479    291    1283          0
+guard-32/rolled:rolled:naga d15f8cbe       4      16     15     11     140          0
+guard-32/full:full:naga     d15f8cbe       4      16     15     11     140          0
+
+macOS 15.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s
+
+code bytes                   AIR loops       [0]       [1]       [2]
+guard-8/rolled:rolled:none         4/0      1666      1074      1050
+guard-8/full:rolled:none           4/1      1666      1074      1050
+guard-8/full:full:none             4/3      1666      1074      1050
+guard-8/manual:manual:none         1/0      1680      1074      1050
+guard-8/rolled:rolled:tint         4/0      1666      1074      1050
+guard-8/full:full:tint             4/3      1666      1074      1050
+guard-8/rolled:rolled:naga         4/0      2736      2878      2854
+guard-8/full:full:naga             4/3      2736      2878      2854
+guard-9/rolled:rolled:none         4/0      1868      1174      1150
+guard-9/full:rolled:none           4/1      1868      1174      1150
+guard-9/full:full:none             4/3      1868      1174      1150
+guard-9/manual:manual:none         1/0      1892      1218      1194
+guard-9/rolled:rolled:tint         4/0      1868      1174      1150
+guard-9/full:full:tint             4/3      1868      1174      1150
+guard-9/rolled:rolled:naga         4/0      1196      1292      1244
+guard-9/full:full:naga             4/3      1196      1292      1244
+guard-10/rolled:rolled:none        4/0      2072      1302      1278
+guard-10/full:rolled:none          4/1      2072      1302      1278
+guard-10/full:full:none            4/3      2072      1302      1278
+guard-10/manual:manual:none        1/0      2100      1318      1294
+guard-10/rolled:rolled:tint        4/0      2072      1302      1278
+guard-10/full:full:tint            4/3      2072      1302      1278
+guard-10/rolled:rolled:naga        4/0      1232      1324      1276
+guard-10/full:full:naga            4/3      1232      1324      1276
+guard-11/rolled:rolled:none        4/0      1468      1868      1780
+guard-11/full:rolled:none          4/1      2276      1458      1434
+guard-11/full:full:none            4/3      2276      1458      1434
+guard-11/manual:manual:none        1/0      2316      1444      1420
+guard-11/rolled:rolled:tint        4/0      1446      1836      1748
+guard-11/full:full:tint            4/3      2276      1458      1434
+guard-11/rolled:rolled:naga        4/0      1268      1362      1314
+guard-11/full:full:naga            4/3      1268      1362      1314
+guard-12/rolled:rolled:none        4/0      1830      2218      2114
+guard-12/full:rolled:none          4/1      2482      1684      1660
+guard-12/full:full:none            4/3      2482      1684      1660
+guard-12/manual:manual:none        1/0      2524      1688      1664
+guard-12/rolled:rolled:tint        4/0      1786      2154      2050
+guard-12/full:full:tint            4/3      2482      1684      1660
+guard-12/rolled:rolled:naga        4/0      1300      1412      1364
+guard-12/full:full:naga            4/3      1300      1412      1364
+guard-16/rolled:rolled:none        4/0      2104      2698      2594
+guard-16/full:rolled:none          4/1      3304      2424      2400
+guard-16/full:full:none            4/3      3304      2424      2400
+guard-16/manual:manual:none        1/0      3356      2464      2440
+guard-16/rolled:rolled:tint        4/0      2104      2698      2594
+guard-16/full:full:tint            4/3      3304      2424      2400
+guard-16/rolled:rolled:naga        4/0      1410      1540      1492
+guard-16/full:full:naga            4/3      1410      1540      1492
+guard-24/rolled:rolled:none        4/0      1462      1296      1192
+guard-24/full:rolled:none          4/1      3872      6164      5668
+guard-24/full:full:none            4/3      4950      5412      4820
+guard-24/manual:manual:none        1/0      4978      5672      5080
+guard-24/rolled:rolled:tint        4/0      1418      1232      1128
+guard-24/full:full:tint            4/3      4950      5412      4820
+guard-24/rolled:rolled:naga        4/0      1040      1012       948
+guard-24/full:full:naga            4/3      1040      1012       948
+guard-32/rolled:rolled:none        4/0      1366      1164      1060
+guard-32/full:rolled:none          4/1      5908      8862      8086
+guard-32/full:full:none            4/3      9200      8514      7410
+guard-32/manual:manual:none        1/0      9252      8622      7486
+guard-32/rolled:rolled:tint        4/0      1366      1164      1060
+guard-32/full:full:tint            4/3      9200      8514      7410
+guard-32/rolled:rolled:naga        4/0      1020       988       924
+guard-32/full:full:naga            4/3      1020       988       924
+
+code hash                    AIR loops       [0]       [1]       [2]
+guard-8/rolled:rolled:none         4/0  7106af44  e4e831ba  4a520cba
+guard-8/full:rolled:none           4/1  7106af44  e4e831ba  4a520cba
+guard-8/full:full:none             4/3  7106af44  e4e831ba  4a520cba
+guard-8/manual:manual:none         1/0  109cbb46  f1d61d54  9dcb8fce
+guard-8/rolled:rolled:tint         4/0  7106af44  e4e831ba  4a520cba
+guard-8/full:full:tint             4/3  7106af44  e4e831ba  4a520cba
+guard-8/rolled:rolled:naga         4/0  887249e6  4ff9fd7c  435f1d82
+guard-8/full:full:naga             4/3  887249e6  4ff9fd7c  435f1d82
+guard-9/rolled:rolled:none         4/0  297f3235  5eeeb1aa  98f8b400
+guard-9/full:rolled:none           4/1  297f3235  5eeeb1aa  98f8b400
+guard-9/full:full:none             4/3  297f3235  5eeeb1aa  98f8b400
+guard-9/manual:manual:none         1/0  3ce422e8  0cefee9d  46e0fcbf
+guard-9/rolled:rolled:tint         4/0  297f3235  5eeeb1aa  98f8b400
+guard-9/full:full:tint             4/3  297f3235  5eeeb1aa  98f8b400
+guard-9/rolled:rolled:naga         4/0  59784ed3  6bddaf3a  784d4272
+guard-9/full:full:naga             4/3  59784ed3  6bddaf3a  784d4272
+guard-10/rolled:rolled:none        4/0  7699273a  2dd3c892  1fe91027
+guard-10/full:rolled:none          4/1  7699273a  2dd3c892  1fe91027
+guard-10/full:full:none            4/3  7699273a  2dd3c892  1fe91027
+guard-10/manual:manual:none        1/0  0d761168  ae6ba4ab  3f18f045
+guard-10/rolled:rolled:tint        4/0  7699273a  2dd3c892  1fe91027
+guard-10/full:full:tint            4/3  7699273a  2dd3c892  1fe91027
+guard-10/rolled:rolled:naga        4/0  d36534e0  6a2a7db5  b4fefd0f
+guard-10/full:full:naga            4/3  d36534e0  6a2a7db5  b4fefd0f
+guard-11/rolled:rolled:none        4/0  7b7ebb2a  6cd2a8aa  6d572af1
+guard-11/full:rolled:none          4/1  22bb5f61  5396e442  e2207f71
+guard-11/full:full:none            4/3  22bb5f61  5396e442  e2207f71
+guard-11/manual:manual:none        1/0  168a57d1  65202b37  9a074992
+guard-11/rolled:rolled:tint        4/0  ba6ead01  3e4dba60  ee159a75
+guard-11/full:full:tint            4/3  22bb5f61  5396e442  e2207f71
+guard-11/rolled:rolled:naga        4/0  7fa4078c  83227425  35a369e7
+guard-11/full:full:naga            4/3  7fa4078c  83227425  35a369e7
+guard-12/rolled:rolled:none        4/0  7e9d4b4f  1d7c8e26  2c3cfd3d
+guard-12/full:rolled:none          4/1  a982e9a9  dc469f3e  6ac7ce77
+guard-12/full:full:none            4/3  a982e9a9  dc469f3e  6ac7ce77
+guard-12/manual:manual:none        1/0  e7b6f232  376c016a  35f26ad3
+guard-12/rolled:rolled:tint        4/0  f1cc4644  c2f2e99f  586deaa6
+guard-12/full:full:tint            4/3  a982e9a9  dc469f3e  6ac7ce77
+guard-12/rolled:rolled:naga        4/0  617ee131  0078bd57  9377a429
+guard-12/full:full:naga            4/3  617ee131  0078bd57  9377a429
+guard-16/rolled:rolled:none        4/0  d7829c31  13fd3ba7  13954b58
+guard-16/full:rolled:none          4/1  8af23e89  8aa8a304  9e3d1bf4
+guard-16/full:full:none            4/3  8af23e89  8aa8a304  9e3d1bf4
+guard-16/manual:manual:none        1/0  f3f5aa32  947e27e1  0be2464e
+guard-16/rolled:rolled:tint        4/0  d7829c31  13fd3ba7  13954b58
+guard-16/full:full:tint            4/3  8af23e89  8aa8a304  9e3d1bf4
+guard-16/rolled:rolled:naga        4/0  d04b0d6e  d7eb9a36  40e15943
+guard-16/full:full:naga            4/3  d04b0d6e  d7eb9a36  40e15943
+guard-24/rolled:rolled:none        4/0  b3f0cb05  162309df  a27aa4d0
+guard-24/full:rolled:none          4/1  b11bb33a  5bba1582  291cbd8f
+guard-24/full:full:none            4/3  de36ea4d  2bdb0a31  2816b13c
+guard-24/manual:manual:none        1/0  1453b89f  8b94e78b  abfc42af
+guard-24/rolled:rolled:tint        4/0  9ea28605  9a2aa9fa  db2e3038
+guard-24/full:full:tint            4/3  de36ea4d  2bdb0a31  2816b13c
+guard-24/rolled:rolled:naga        4/0  80aa77ee  e3da16bf  a6a499ec
+guard-24/full:full:naga            4/3  80aa77ee  e3da16bf  a6a499ec
+guard-32/rolled:rolled:none        4/0  b121be7d  0ee00f48  23188c5e
+guard-32/full:rolled:none          4/1  7eeaf10f  c1baadac  4b593df3
+guard-32/full:full:none            4/3  caeb8930  3848fde6  af4ec8b5
+guard-32/manual:manual:none        1/0  ef7ad2b6  1b2ff244  d3eecf4c
+guard-32/rolled:rolled:tint        4/0  b121be7d  0ee00f48  23188c5e
+guard-32/full:full:tint            4/3  caeb8930  3848fde6  af4ec8b5
+guard-32/rolled:rolled:naga        4/0  d15f8cbe  661ab00b  b155f48c
+guard-32/full:full:naga            4/3  d15f8cbe  661ab00b  b155f48c
+
+G13 code                              back-br  cmpsel  float  stack  instrs  undecoded
+guard-8/rolled:rolled:none  7106af44       1       8    119      0     225          0
+guard-8/full:rolled:none    7106af44       1       8    119      0     225          0
+guard-8/full:full:none      7106af44       1       8    119      0     225          0
+guard-8/manual:manual:none  109cbb46       1       8    119      0     225          0
+guard-8/rolled:rolled:tint  7106af44       1       8    119      0     225          0
+guard-8/full:full:tint      7106af44       1       8    119      0     225          0
+guard-8/rolled:rolled:naga  887249e6       4     216     15      0     300          0
+guard-8/full:full:naga      887249e6       4     216     15      0     300          0
+guard-9/rolled:rolled:none  297f3235       1       9    134      0     251          0
+guard-9/full:rolled:none    297f3235       1       9    134      0     251          0
+guard-9/full:full:none      297f3235       1       9    134      0     251          0
+guard-9/manual:manual:none  3ce422e8       1       9    134      0     251          0
+guard-9/rolled:rolled:tint  297f3235       1       9    134      0     251          0
+guard-9/full:full:tint      297f3235       1       9    134      0     251          0
+guard-9/rolled:rolled:naga  59784ed3       4      45     15      7     161          0
+guard-9/full:full:naga      59784ed3       4      45     15      7     161          0
+guard-10/rolled:rolled:none 7699273a       1      10    149      0     277          0
+guard-10/full:rolled:none   7699273a       1      10    149      0     277          0
+guard-10/full:full:none     7699273a       1      10    149      0     277          0
+guard-10/manual:manual:none 0d761168       1      10    149      0     277          0
+guard-10/rolled:rolled:tint 7699273a       1      10    149      0     277          0
+guard-10/full:full:tint     7699273a       1      10    149      0     277          0
+guard-10/rolled:rolled:naga d36534e0       4      49     15      7     165          0
+guard-10/full:full:naga     d36534e0       4      49     15      7     165          0
+guard-11/rolled:rolled:none 7b7ebb2a       2      36     65     27     200          0
+guard-11/full:rolled:none   22bb5f61       1      11    164      0     303          0
+guard-11/full:full:none     22bb5f61       1      11    164      0     303          0
+guard-11/manual:manual:none 168a57d1       1      11    164      0     303          0
+guard-11/rolled:rolled:tint ba6ead01       2      36     65     27     197          0
+guard-11/full:full:tint     22bb5f61       1      11    164      0     303          0
+guard-11/rolled:rolled:naga 7fa4078c       4      53     15      7     169          0
+guard-11/full:full:naga     7fa4078c       4      53     15      7     169          0
+guard-12/rolled:rolled:none 7e9d4b4f       2      43     80     33     248          0
+guard-12/full:rolled:none   a982e9a9       1      12    179      0     329          0
+guard-12/full:full:none     a982e9a9       1      12    179      0     329          0
+guard-12/manual:manual:none e7b6f232       1      12    179      0     329          0
+guard-12/rolled:rolled:tint f1cc4644       2      43     80     33     242          0
+guard-12/full:full:tint     a982e9a9       1      12    179      0     329          0
+guard-12/rolled:rolled:naga 617ee131       4      57     15      7     173          0
+guard-12/full:full:naga     617ee131       4      57     15      7     173          0
+guard-16/rolled:rolled:none d7829c31       2      55    100     41     284          0
+guard-16/full:rolled:none   8af23e89       1      16    239      0     433          0
+guard-16/full:full:none     8af23e89       1      16    239      0     433          0
+guard-16/manual:manual:none f3f5aa32       1      16    239      0     433          0
+guard-16/rolled:rolled:tint d7829c31       2      55    100     41     284          0
+guard-16/full:full:tint     8af23e89       1      16    239      0     433          0
+guard-16/rolled:rolled:naga d04b0d6e       4      74     15      7     187          0
+guard-16/full:full:naga     d04b0d6e       4      74     15      7     187          0
+guard-24/rolled:rolled:none b3f0cb05       4      24     40     21     192          0
+guard-24/full:rolled:none   b11bb33a       3      59    259     86     497          0
+guard-24/full:full:none     de36ea4d       1      24    359      0     641          0
+guard-24/manual:manual:none 1453b89f       1      24    359      0     641          0
+guard-24/rolled:rolled:tint 9ea28605       4      24     40     21     186          0
+guard-24/full:full:tint     de36ea4d       1      24    359      0     641          0
+guard-24/rolled:rolled:naga 80aa77ee       4      15     15     11     142          0
+guard-24/full:full:naga     80aa77ee       4      15     15     11     142          0
+guard-32/rolled:rolled:none b121be7d       4      24     40     21     180          0
+guard-32/full:rolled:none   7eeaf10f       3      75    339    234     785          0
+guard-32/full:full:none     caeb8930       1      32    479    291    1283          0
+guard-32/manual:manual:none ef7ad2b6       1      32    479    297    1295          0
+guard-32/rolled:rolled:tint b121be7d       4      24     40     21     180          0
+guard-32/full:full:tint     caeb8930       1      32    479    291    1283          0
+guard-32/rolled:rolled:naga d15f8cbe       4      16     15     11     140          0
+guard-32/full:full:naga     d15f8cbe       4      16     15     11     140          0
+
+macOS 14.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15d
+
+code bytes                   AIR loops       [0]       [1]       [2]
+guard-8/rolled:rolled:none         4/0      1666      1082      1058
+guard-8/full:rolled:none           4/1      1666      1082      1058
+guard-8/full:full:none             4/3      1666      1082      1058
+guard-8/manual:manual:none         1/0      1680      1076      1052
+guard-8/rolled:rolled:tint         4/0      1666      1082      1058
+guard-8/full:full:tint             4/3      1666      1082      1058
+guard-8/rolled:rolled:naga         4/0      2736      2878      2854
+guard-8/full:full:naga             4/3      2736      2878      2854
+guard-9/rolled:rolled:none         4/0      1868      1180      1156
+guard-9/full:rolled:none           4/1      1868      1180      1156
+guard-9/full:full:none             4/3      1868      1180      1156
+guard-9/manual:manual:none         1/0      1892      1208      1184
+guard-9/rolled:rolled:tint         4/0      1868      1180      1156
+guard-9/full:full:tint             4/3      1868      1180      1156
+guard-9/rolled:rolled:naga         4/0      1196      1292      1244
+guard-9/full:full:naga             4/3      1196      1292      1244
+guard-10/rolled:rolled:none        4/0      2072      1322      1298
+guard-10/full:rolled:none          4/1      2072      1322      1298
+guard-10/full:full:none            4/3      2072      1322      1298
+guard-10/manual:manual:none        1/0      2100      1304      1280
+guard-10/rolled:rolled:tint        4/0      2072      1322      1298
+guard-10/full:full:tint            4/3      2072      1322      1298
+guard-10/rolled:rolled:naga        4/0      1232      1324      1276
+guard-10/full:full:naga            4/3      1232      1324      1276
+guard-11/rolled:rolled:none        4/0      1468      1868      1780
+guard-11/full:rolled:none          4/1      2276      1458      1434
+guard-11/full:full:none            4/3      2276      1458      1434
+guard-11/manual:manual:none        1/0      2316      1476      1452
+guard-11/rolled:rolled:tint        4/0      1446      1836      1748
+guard-11/full:full:tint            4/3      2276      1458      1434
+guard-11/rolled:rolled:naga        4/0      1268      1362      1314
+guard-11/full:full:naga            4/3      1268      1362      1314
+guard-12/rolled:rolled:none        4/0      1830      2214      2110
+guard-12/full:rolled:none          4/1      2482      1676      1652
+guard-12/full:full:none            4/3      2482      1676      1652
+guard-12/manual:manual:none        1/0      2524      1690      1666
+guard-12/rolled:rolled:tint        4/0      1786      2150      2046
+guard-12/full:full:tint            4/3      2482      1676      1652
+guard-12/rolled:rolled:naga        4/0      1300      1412      1364
+guard-12/full:full:naga            4/3      1300      1412      1364
+guard-16/rolled:rolled:none        4/0      2104      2698      2594
+guard-16/full:rolled:none          4/1      3304      2444      2420
+guard-16/full:full:none            4/3      3304      2444      2420
+guard-16/manual:manual:none        1/0      3356      2464      2440
+guard-16/rolled:rolled:tint        4/0      2104      2698      2594
+guard-16/full:full:tint            4/3      3304      2444      2420
+guard-16/rolled:rolled:naga        4/0      1410      1540      1492
+guard-16/full:full:naga            4/3      1410      1540      1492
+guard-24/rolled:rolled:none        4/0      1462      1298      1194
+guard-24/full:rolled:none          4/1      3872      6184      5680
+guard-24/full:full:none            4/3      4950      5246      4766
+guard-24/manual:manual:none        1/0      4978      5360      4904
+guard-24/rolled:rolled:tint        4/0      1418      1234      1130
+guard-24/full:full:tint            4/3      4950      5246      4766
+guard-24/rolled:rolled:naga        4/0      1040      1012       948
+guard-24/full:full:naga            4/3      1040      1012       948
+guard-32/rolled:rolled:none        4/0      1366      1166      1062
+guard-32/full:rolled:none          4/1      5908      8834      8074
+guard-32/full:full:none            4/3      9200      8734      7558
+guard-32/manual:manual:none        1/0      9252      8486      7470
+guard-32/rolled:rolled:tint        4/0      1366      1166      1062
+guard-32/full:full:tint            4/3      9200      8734      7558
+guard-32/rolled:rolled:naga        4/0      1020       988       924
+guard-32/full:full:naga            4/3      1020       988       924
+
+code hash                    AIR loops       [0]       [1]       [2]
+guard-8/rolled:rolled:none         4/0  7106af44  e8b72434  7353ee78
+guard-8/full:rolled:none           4/1  7106af44  e8b72434  7353ee78
+guard-8/full:full:none             4/3  7106af44  e8b72434  7353ee78
+guard-8/manual:manual:none         1/0  109cbb46  8bb94b4b  cf506887
+guard-8/rolled:rolled:tint         4/0  7106af44  e8b72434  7353ee78
+guard-8/full:full:tint             4/3  7106af44  e8b72434  7353ee78
+guard-8/rolled:rolled:naga         4/0  887249e6  cc8f562b  ae83b9fa
+guard-8/full:full:naga             4/3  887249e6  cc8f562b  ae83b9fa
+guard-9/rolled:rolled:none         4/0  297f3235  6cd97f03  ada623af
+guard-9/full:rolled:none           4/1  297f3235  6cd97f03  ada623af
+guard-9/full:full:none             4/3  297f3235  6cd97f03  ada623af
+guard-9/manual:manual:none         1/0  3ce422e8  bc8e274c  d3bbff55
+guard-9/rolled:rolled:tint         4/0  297f3235  6cd97f03  ada623af
+guard-9/full:full:tint             4/3  297f3235  6cd97f03  ada623af
+guard-9/rolled:rolled:naga         4/0  59784ed3  48dcd02b  1c3c0f57
+guard-9/full:full:naga             4/3  59784ed3  48dcd02b  1c3c0f57
+guard-10/rolled:rolled:none        4/0  7699273a  902b8c8e  082d8d11
+guard-10/full:rolled:none          4/1  7699273a  902b8c8e  082d8d11
+guard-10/full:full:none            4/3  7699273a  902b8c8e  082d8d11
+guard-10/manual:manual:none        1/0  0d761168  f51d4740  e6931597
+guard-10/rolled:rolled:tint        4/0  7699273a  902b8c8e  082d8d11
+guard-10/full:full:tint            4/3  7699273a  902b8c8e  082d8d11
+guard-10/rolled:rolled:naga        4/0  d36534e0  01cdab50  8149ea26
+guard-10/full:full:naga            4/3  d36534e0  01cdab50  8149ea26
+guard-11/rolled:rolled:none        4/0  7b7ebb2a  42e15235  7723bc33
+guard-11/full:rolled:none          4/1  22bb5f61  1150000a  4b689fcc
+guard-11/full:full:none            4/3  22bb5f61  1150000a  4b689fcc
+guard-11/manual:manual:none        1/0  168a57d1  967c06e2  e977dcd4
+guard-11/rolled:rolled:tint        4/0  ba6ead01  8da0dfcc  4158e64b
+guard-11/full:full:tint            4/3  22bb5f61  1150000a  4b689fcc
+guard-11/rolled:rolled:naga        4/0  7fa4078c  289a23e5  327151b3
+guard-11/full:full:naga            4/3  7fa4078c  289a23e5  327151b3
+guard-12/rolled:rolled:none        4/0  7e9d4b4f  57a5cde3  04d6cd08
+guard-12/full:rolled:none          4/1  a982e9a9  dfd78504  a91c0df1
+guard-12/full:full:none            4/3  a982e9a9  dfd78504  a91c0df1
+guard-12/manual:manual:none        1/0  e7b6f232  15e5c18b  eb4c2c28
+guard-12/rolled:rolled:tint        4/0  f1cc4644  cef49dd4  83334625
+guard-12/full:full:tint            4/3  a982e9a9  dfd78504  a91c0df1
+guard-12/rolled:rolled:naga        4/0  617ee131  2d9ed50a  6c2d5eb0
+guard-12/full:full:naga            4/3  617ee131  2d9ed50a  6c2d5eb0
+guard-16/rolled:rolled:none        4/0  d7829c31  79156551  5b4a9832
+guard-16/full:rolled:none          4/1  8af23e89  0e6fb8b8  a463b2be
+guard-16/full:full:none            4/3  8af23e89  0e6fb8b8  a463b2be
+guard-16/manual:manual:none        1/0  f3f5aa32  58aee5aa  bb874680
+guard-16/rolled:rolled:tint        4/0  d7829c31  79156551  5b4a9832
+guard-16/full:full:tint            4/3  8af23e89  0e6fb8b8  a463b2be
+guard-16/rolled:rolled:naga        4/0  d04b0d6e  3c97b009  2ac15d3d
+guard-16/full:full:naga            4/3  d04b0d6e  3c97b009  2ac15d3d
+guard-24/rolled:rolled:none        4/0  b3f0cb05  ea603ea7  fdfd4392
+guard-24/full:rolled:none          4/1  b11bb33a  1601865a  f642cc19
+guard-24/full:full:none            4/3  de36ea4d  f330bbe3  747416db
+guard-24/manual:manual:none        1/0  1453b89f  d2b4efa7  c142f5e1
+guard-24/rolled:rolled:tint        4/0  9ea28605  86b22d83  b26acffe
+guard-24/full:full:tint            4/3  de36ea4d  f330bbe3  747416db
+guard-24/rolled:rolled:naga        4/0  80aa77ee  df6cf1e4  0d295f6a
+guard-24/full:full:naga            4/3  80aa77ee  df6cf1e4  0d295f6a
+guard-32/rolled:rolled:none        4/0  b121be7d  50059f65  7a1515b6
+guard-32/full:rolled:none          4/1  7eeaf10f  9d44ffa6  0296eb83
+guard-32/full:full:none            4/3  caeb8930  58d1dadb  6c43dab2
+guard-32/manual:manual:none        1/0  ef7ad2b6  2460e4a5  b0967de1
+guard-32/rolled:rolled:tint        4/0  b121be7d  50059f65  7a1515b6
+guard-32/full:full:tint            4/3  caeb8930  58d1dadb  6c43dab2
+guard-32/rolled:rolled:naga        4/0  d15f8cbe  7e847a68  00cb987f
+guard-32/full:full:naga            4/3  d15f8cbe  7e847a68  00cb987f
+
+G13 code                              back-br  cmpsel  float  stack  instrs  undecoded
+guard-8/rolled:rolled:none  7106af44       1       8    119      0     225          0
+guard-8/full:rolled:none    7106af44       1       8    119      0     225          0
+guard-8/full:full:none      7106af44       1       8    119      0     225          0
+guard-8/manual:manual:none  109cbb46       1       8    119      0     225          0
+guard-8/rolled:rolled:tint  7106af44       1       8    119      0     225          0
+guard-8/full:full:tint      7106af44       1       8    119      0     225          0
+guard-8/rolled:rolled:naga  887249e6       4     216     15      0     300          0
+guard-8/full:full:naga      887249e6       4     216     15      0     300          0
+guard-9/rolled:rolled:none  297f3235       1       9    134      0     251          0
+guard-9/full:rolled:none    297f3235       1       9    134      0     251          0
+guard-9/full:full:none      297f3235       1       9    134      0     251          0
+guard-9/manual:manual:none  3ce422e8       1       9    134      0     251          0
+guard-9/rolled:rolled:tint  297f3235       1       9    134      0     251          0
+guard-9/full:full:tint      297f3235       1       9    134      0     251          0
+guard-9/rolled:rolled:naga  59784ed3       4      45     15      7     161          0
+guard-9/full:full:naga      59784ed3       4      45     15      7     161          0
+guard-10/rolled:rolled:none 7699273a       1      10    149      0     277          0
+guard-10/full:rolled:none   7699273a       1      10    149      0     277          0
+guard-10/full:full:none     7699273a       1      10    149      0     277          0
+guard-10/manual:manual:none 0d761168       1      10    149      0     277          0
+guard-10/rolled:rolled:tint 7699273a       1      10    149      0     277          0
+guard-10/full:full:tint     7699273a       1      10    149      0     277          0
+guard-10/rolled:rolled:naga d36534e0       4      49     15      7     165          0
+guard-10/full:full:naga     d36534e0       4      49     15      7     165          0
+guard-11/rolled:rolled:none 7b7ebb2a       2      36     65     27     200          0
+guard-11/full:rolled:none   22bb5f61       1      11    164      0     303          0
+guard-11/full:full:none     22bb5f61       1      11    164      0     303          0
+guard-11/manual:manual:none 168a57d1       1      11    164      0     303          0
+guard-11/rolled:rolled:tint ba6ead01       2      36     65     27     197          0
+guard-11/full:full:tint     22bb5f61       1      11    164      0     303          0
+guard-11/rolled:rolled:naga 7fa4078c       4      53     15      7     169          0
+guard-11/full:full:naga     7fa4078c       4      53     15      7     169          0
+guard-12/rolled:rolled:none 7e9d4b4f       2      43     80     33     248          0
+guard-12/full:rolled:none   a982e9a9       1      12    179      0     329          0
+guard-12/full:full:none     a982e9a9       1      12    179      0     329          0
+guard-12/manual:manual:none e7b6f232       1      12    179      0     329          0
+guard-12/rolled:rolled:tint f1cc4644       2      43     80     33     242          0
+guard-12/full:full:tint     a982e9a9       1      12    179      0     329          0
+guard-12/rolled:rolled:naga 617ee131       4      57     15      7     173          0
+guard-12/full:full:naga     617ee131       4      57     15      7     173          0
+guard-16/rolled:rolled:none d7829c31       2      55    100     41     284          0
+guard-16/full:rolled:none   8af23e89       1      16    239      0     433          0
+guard-16/full:full:none     8af23e89       1      16    239      0     433          0
+guard-16/manual:manual:none f3f5aa32       1      16    239      0     433          0
+guard-16/rolled:rolled:tint d7829c31       2      55    100     41     284          0
+guard-16/full:full:tint     8af23e89       1      16    239      0     433          0
+guard-16/rolled:rolled:naga d04b0d6e       4      74     15      7     187          0
+guard-16/full:full:naga     d04b0d6e       4      74     15      7     187          0
+guard-24/rolled:rolled:none b3f0cb05       4      24     40     21     192          0
+guard-24/full:rolled:none   b11bb33a       3      59    259     86     497          0
+guard-24/full:full:none     de36ea4d       1      24    359      0     641          0
+guard-24/manual:manual:none 1453b89f       1      24    359      0     641          0
+guard-24/rolled:rolled:tint 9ea28605       4      24     40     21     186          0
+guard-24/full:full:tint     de36ea4d       1      24    359      0     641          0
+guard-24/rolled:rolled:naga 80aa77ee       4      15     15     11     142          0
+guard-24/full:full:naga     80aa77ee       4      15     15     11     142          0
+guard-32/rolled:rolled:none b121be7d       4      24     40     21     180          0
+guard-32/full:rolled:none   7eeaf10f       3      75    339    234     785          0
+guard-32/full:full:none     caeb8930       1      32    479    291    1283          0
+guard-32/manual:manual:none ef7ad2b6       1      32    479    297    1295          0
+guard-32/rolled:rolled:tint b121be7d       4      24     40     21     180          0
+guard-32/full:full:tint     caeb8930       1      32    479    291    1283          0
+guard-32/rolled:rolled:naga d15f8cbe       4      16     15     11     140          0
+guard-32/full:full:naga     d15f8cbe       4      16     15     11     140          0

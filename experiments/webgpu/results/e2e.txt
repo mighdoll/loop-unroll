@@ -1,0 +1,9 @@
+    kernel    Dawn ms harness ms   same out    wgpu ms harness ms   same out   same MSL
+ n8-rolled      0.789      0.789        yes     12.063     12.041        yes        yes
+ n8-manual      0.780      0.781        yes      0.769      0.769        yes        yes
+n16-rolled      6.293      6.294        yes      9.583      9.588        yes        yes
+n16-manual      1.483      1.484        yes      1.480      1.485        yes        yes
+n24-rolled     30.323     30.596        yes     32.709     32.996        yes        yes
+n24-manual      2.651      2.649        yes      3.103      3.278        yes        yes
+n32-rolled     70.788     70.040        yes     71.777     73.767        yes        yes
+n32-manual      4.268      4.272        yes      4.953      4.682        yes        yes

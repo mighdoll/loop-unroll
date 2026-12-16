@@ -1,0 +1,92 @@
+
+macOS default
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s  [3] g17g=g17s  [4] g17d
+
+code bytes          AIR loops       [0]       [1]       [2]       [3]       [4]
+sectors/hinted-2          6/1      3256      3934      3806      3918      3908
+sectors/disabled-2        6/0      3878      4654      4502      4574      4596
+sectors/manual-2          5/0      3234      3944      3816      3918      3918
+sectors/hinted-4          6/1      4508      5464      5296      5312      5324
+sectors/disabled-4        6/0      6236      7362      7194      7250      7256
+sectors/manual-4          5/0      4442      5280      5144      5246      5240
+sectors/hinted-6          6/1      4826      6034      5834      5568      5572
+sectors/disabled-6        6/0      6244      7388      7212      7258      7264
+sectors/manual-6          5/0      4682      5838      5654      5498      5488
+sectors/hinted-8          6/1      5138      7110      6710      5870      5884
+sectors/disabled-8        6/0      6244      7388      7212      7258      7264
+sectors/manual-8          5/0      4940      6070      5822      5720      5710
+
+code hash           AIR loops       [0]       [1]       [2]       [3]       [4]
+sectors/hinted-2          6/1  bcbe1e68  44b704d5  f0cb1601  36bbef52  ea670115
+sectors/disabled-2        6/0  669ac6d9  f1b6e4e3  09dccd30  a3768082  788c74a7
+sectors/manual-2          5/0  03ac09d0  8ad33fde  594a41db  a6233e9a  234ff056
+sectors/hinted-4          6/1  9fd38a6a  81418531  5875bd85  feb9bb84  c8f4f9af
+sectors/disabled-4        6/0  33b51ebb  7841cac8  525a37fc  f9e31192  d9770070
+sectors/manual-4          5/0  2b91ed56  e165444b  c00faa2e  51e4d3d1  de4c466b
+sectors/hinted-6          6/1  88c3c706  28a79399  7cf2a6f4  5a9c19bd  581ee0ff
+sectors/disabled-6        6/0  e6ab1732  cb781362  8e181094  fcbc11a7  0d0dbd28
+sectors/manual-6          5/0  b61295a4  66ec6a41  45031a3a  042eaced  d52af491
+sectors/hinted-8          6/1  9415330d  edcf1e5b  7d2fa958  ede5873b  ebb4a30d
+sectors/disabled-8        6/0  c526baf9  0113767b  99184ffa  ae5f95ac  d56cc66c
+sectors/manual-8          5/0  a1afee76  bd3c62be  81d175f1  f778b453  c05c5b50
+
+G13 code                     back-br  cmpsel  float  stack  instrs  undecoded
+sectors/hinted-2   bcbe1e68       2      52    286      0     495          0
+sectors/disabled-2 669ac6d9       3     104    277      9     565          0
+sectors/manual-2   03ac09d0       2      52    279      0     487          0
+sectors/hinted-4   9fd38a6a       2      55    420      0     686          0
+sectors/disabled-4 33b51ebb       3     268    355      8     853          0
+sectors/manual-4   2b91ed56       2      55    399      0     667          0
+sectors/hinted-6   88c3c706       2      55    468      0     734          0
+sectors/disabled-6 e6ab1732       3     268    355      8     855          0
+sectors/manual-6   b61295a4       2      55    433      0     698          0
+sectors/hinted-8   9415330d       2      55    516      0     781          0
+sectors/disabled-8 c526baf9       3     268    355      8     855          0
+sectors/manual-8   a1afee76       2      55    467      0     733          0
+
+runtime check on applegpu_g17s: 12 of 12 kernels match
+
+macOS 15.0
+columns: [0] g13g=g13s=g13d=g14g=g14s=g14d  [1] g15g  [2] g15s=g15d=g16g=g16s
+
+code bytes          AIR loops       [0]       [1]       [2]
+sectors/hinted-2          6/1      3256      3936      3808
+sectors/disabled-2        6/0      3878      4662      4510
+sectors/manual-2          5/0      3234      3962      3834
+sectors/hinted-4          6/1      4508      5474      5306
+sectors/disabled-4        6/0      6236      7356      7188
+sectors/manual-4          5/0      4442      5388      5220
+sectors/hinted-6          6/1      4826      6020      5820
+sectors/disabled-6        6/0      6244      7472      7280
+sectors/manual-6          5/0      4682      5668      5484
+sectors/hinted-8          6/1      5138      7042      6578
+sectors/disabled-8        6/0      6244      7472      7280
+sectors/manual-8          5/0      4940      6054      5822
+
+code hash           AIR loops       [0]       [1]       [2]
+sectors/hinted-2          6/1  bcbe1e68  6886c698  bb8b2c09
+sectors/disabled-2        6/0  669ac6d9  35a50b1b  4e4203c2
+sectors/manual-2          5/0  03ac09d0  3c190688  c8aa3bb6
+sectors/hinted-4          6/1  9fd38a6a  73e4549d  caea1da2
+sectors/disabled-4        6/0  33b51ebb  8c645a87  2996118a
+sectors/manual-4          5/0  2b91ed56  ae021ca5  988c92fe
+sectors/hinted-6          6/1  88c3c706  a6871b9e  5a1d2b8c
+sectors/disabled-6        6/0  e6ab1732  84e7f6b9  39457422
+sectors/manual-6          5/0  b61295a4  265f678f  4aab8fe2
+sectors/hinted-8          6/1  9415330d  6dd43822  d8d33b03
+sectors/disabled-8        6/0  c526baf9  2bbd3d0e  e5c22388
+sectors/manual-8          5/0  a1afee76  2cfbd1cc  baeb1bba
+
+G13 code                     back-br  cmpsel  float  stack  instrs  undecoded
+sectors/hinted-2   bcbe1e68       2      52    286      0     495          0
+sectors/disabled-2 669ac6d9       3     104    277      9     565          0
+sectors/manual-2   03ac09d0       2      52    279      0     487          0
+sectors/hinted-4   9fd38a6a       2      55    420      0     686          0
+sectors/disabled-4 33b51ebb       3     268    355      8     853          0
+sectors/manual-4   2b91ed56       2      55    399      0     667          0
+sectors/hinted-6   88c3c706       2      55    468      0     734          0
+sectors/disabled-6 e6ab1732       3     268    355      8     855          0
+sectors/manual-6   b61295a4       2      55    433      0     698          0
+sectors/hinted-8   9415330d       2      55    516      0     781          0
+sectors/disabled-8 c526baf9       3     268    355      8     855          0
+sectors/manual-8   a1afee76       2      55    467      0     733          0

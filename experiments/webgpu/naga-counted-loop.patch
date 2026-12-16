@@ -1,0 +1,277 @@
+diff --git a/naga/src/back/msl/writer.rs b/naga/src/back/msl/writer.rs
+index 78a7e0ab7..d0da23496 100644
+--- a/naga/src/back/msl/writer.rs
++++ b/naga/src/back/msl/writer.rs
+@@ -1071,6 +1071,10 @@ impl<W: Write> Writer<W> {
+     ///
+     /// This approach is also used by Chromium WebGPU's Dawn shader compiler:
+     /// <https://dawn.googlesource.com/dawn/+/d9e2d1f718678ebee0728b999830576c410cce0a/src/tint/lang/core/ir/transform/prevent_infinite_loops.cc>
++    ///
++    /// Like Dawn, we leave the counter out of loops that are finite by
++    /// construction, as [`proc::find_counted_loop`] detects them. On Metal the
++    /// counter prevents unrolling.
+     fn gen_force_bounded_loop_statements(
+         &mut self,
+         level: back::Level,
+@@ -4081,8 +4085,30 @@ impl<W: Write> Writer<W> {
+                     ref continuing,
+                     break_if,
+                 } => {
+-                    let force_loop_bound_statements =
+-                        self.gen_force_bounded_loop_statements(level, context);
++                    let expression = &context.expression;
++                    let counted = proc::find_counted_loop(
++                        expression.module,
++                        expression.function,
++                        body,
++                        continuing,
++                    );
++                    // A loop that is finite by construction needs no counter.
++                    // The counter would stop the Metal compiler from
++                    // unrolling the loop, even under an unroll pragma.
++                    let force_loop_bound_statements = match counted {
++                        Some(_) => None,
++                        None => self.gen_force_bounded_loop_statements(level, context),
++                    };
++                    // Write the exit test's load of the counter inline, as
++                    // `if (i < 16)`. Baked into a temporary, the load would
++                    // declare a variable in the loop's scope. Clang then routes
++                    // the loop's back edge through a cleanup switch, and the
++                    // Metal compiler drops the loop's metadata, unroll pragma
++                    // included, when it simplifies that switch. Inlining is
++                    // safe, because the body never stores to the counter.
++                    if let Some(ref counted) = counted {
++                        self.need_bake_expressions.remove(&counted.test_load);
++                    }
+                     let gate_name = (!continuing.is_empty() || break_if.is_some())
+                         .then(|| self.namer.call("loop_init"));
+ 
+diff --git a/naga/src/proc/counted_loop.rs b/naga/src/proc/counted_loop.rs
+new file mode 100644
+index 000000000..4ba86c322
+--- /dev/null
++++ b/naga/src/proc/counted_loop.rs
+@@ -0,0 +1,203 @@
++use alloc::vec::Vec;
++
++use crate::{
++    BinaryOperator, Block, Expression, Function, Handle, Literal, LocalVariable, Module, Statement,
++};
++
++/// A loop that [`find_counted_loop`] proves finite.
++#[derive(Debug)]
++pub struct CountedLoop {
++    /// The load of the counter that the exit test compares.
++    pub test_load: Handle<Expression>,
++}
++
++/// Returns `Some` if a loop with this `body` and `continuing` must exit
++/// within 2^32 iterations, because it steps an integer local variable by one
++/// and tests it against a constant at the top of each iteration.
++///
++/// Backends that bound loops for `force_loop_bounding` can skip these loops.
++/// On Metal, the bounding counter stops the compiler from unrolling a loop,
++/// even under `#pragma clang loop unroll(full)`.
++///
++/// The test matches Tint's `LoopAnalysis`. The loop qualifies when, for some
++/// `i32` or `u32` local variable `v`:
++/// - `body` starts with an `if` whose condition compares `v`, loaded in that
++///   iteration, with a constant, using `<`, `<=`, `>`, or `>=`. One branch of
++///   the `if` starts with `break`.
++/// - The constant isn't the minimum or maximum of its type, so the comparison
++///   is true for some values of `v` and false for others.
++/// - The loop's only store to `v` is a statement of `continuing` (not nested)
++///   that stores `v + 1`, `1 + v`, or `v - 1`, where `v` is loaded in
++///   `continuing`.
++/// - No call in the loop receives a pointer to `v`.
++///
++/// Integer arithmetic wraps, so `v` takes every value of its type within
++/// 2^32 iterations, and one of them takes the branch that breaks.
++pub fn find_counted_loop(
++    module: &Module,
++    function: &Function,
++    body: &Block,
++    continuing: &Block,
++) -> Option<CountedLoop> {
++    let (v, test_load) = exit_test(module, function, body)?;
++    let emitted = leading_emits(continuing);
++    let is_step = |statement: &Statement| match *statement {
++        Statement::Store { pointer, value } => {
++            local_variable(function, pointer) == Some(v) && is_step_of(function, value, v, &emitted)
++        }
++        _ => false,
++    };
++    let is_counted = store_count(function, body, v) == Some(0)
++        && store_count(function, continuing, v) == Some(1)
++        && continuing.iter().any(is_step);
++    is_counted.then_some(CountedLoop { test_load })
++}
++
++/// @return the variable that the exit test at the top of `body` compares,
++/// and the load of it that the test uses
++fn exit_test(
++    module: &Module,
++    function: &Function,
++    body: &Block,
++) -> Option<(Handle<LocalVariable>, Handle<Expression>)> {
++    let emitted = leading_emits(body);
++    let Some(&Statement::If {
++        condition,
++        ref accept,
++        ref reject,
++    }) = body.iter().find(|s| !matches!(s, Statement::Emit(_)))
++    else {
++        return None;
++    };
++    let starts_with_break = |b: &Block| matches!(b.first(), Some(Statement::Break));
++    if !(starts_with_break(accept) || starts_with_break(reject)) || !emitted.contains(&condition) {
++        return None;
++    }
++    let Expression::Binary { op, left, right } = function.expressions[condition] else {
++        return None;
++    };
++    use BinaryOperator as Op;
++    if !matches!(
++        op,
++        Op::Less | Op::LessEqual | Op::Greater | Op::GreaterEqual
++    ) {
++        return None;
++    }
++    let loaded = |h: Handle<Expression>| match function.expressions[h] {
++        Expression::Load { pointer } if emitted.contains(&h) => local_variable(function, pointer),
++        _ => None,
++    };
++    let is_bound = |h| is_inner_constant(module, function, h);
++    match (loaded(left), loaded(right)) {
++        (Some(v), None) if is_bound(right) => Some((v, left)),
++        (None, Some(v)) if is_bound(left) => Some((v, right)),
++        _ => None,
++    }
++}
++
++/// @return the expressions that the `Emit` statements at the start of `block`
++/// evaluate. A load among them reads a variable's value in this iteration.
++fn leading_emits(block: &Block) -> Vec<Handle<Expression>> {
++    let ranges = block.iter().map_while(|s| match *s {
++        Statement::Emit(ref range) => Some(range.clone()),
++        _ => None,
++    });
++    ranges.flatten().collect()
++}
++
++fn local_variable(
++    function: &Function,
++    pointer: Handle<Expression>,
++) -> Option<Handle<LocalVariable>> {
++    match function.expressions[pointer] {
++        Expression::LocalVariable(v) => Some(v),
++        _ => None,
++    }
++}
++
++/// @return true if `h` is an `i32` or `u32` constant other than the
++/// minimum or maximum of its type
++fn is_inner_constant(module: &Module, function: &Function, h: Handle<Expression>) -> bool {
++    let literal = match function.expressions[h] {
++        Expression::Literal(literal) => literal,
++        Expression::Constant(c) => match module.global_expressions[module.constants[c].init] {
++            Expression::Literal(literal) => literal,
++            _ => return false,
++        },
++        _ => return false,
++    };
++    match literal {
++        Literal::I32(c) => c != i32::MIN && c != i32::MAX,
++        Literal::U32(c) => c != u32::MIN && c != u32::MAX,
++        _ => false,
++    }
++}
++
++/// @return true if `value` is `v + 1`, `1 + v`, or `v - 1`, with `v` loaded
++/// by one of the `emitted` expressions
++fn is_step_of(
++    function: &Function,
++    value: Handle<Expression>,
++    v: Handle<LocalVariable>,
++    emitted: &[Handle<Expression>],
++) -> bool {
++    let is_v = |h: Handle<Expression>| match function.expressions[h] {
++        Expression::Load { pointer } => {
++            emitted.contains(&h) && local_variable(function, pointer) == Some(v)
++        }
++        _ => false,
++    };
++    let is_one = |h: Handle<Expression>| {
++        matches!(
++            function.expressions[h],
++            Expression::Literal(Literal::I32(1) | Literal::U32(1))
++        )
++    };
++    match function.expressions[value] {
++        Expression::Binary {
++            op: BinaryOperator::Add,
++            left,
++            right,
++        } => (is_v(left) && is_one(right)) || (is_one(left) && is_v(right)),
++        Expression::Binary {
++            op: BinaryOperator::Subtract,
++            left,
++            right,
++        } => is_v(left) && is_one(right),
++        _ => false,
++    }
++}
++
++/// @return the number of stores to `v` in `block` and the blocks nested in
++/// it, or `None` if a call receives a pointer to `v`
++fn store_count(function: &Function, block: &Block, v: Handle<LocalVariable>) -> Option<usize> {
++    let is_v = |h| local_variable(function, h) == Some(v);
++    let mut count = 0;
++    for statement in block.iter() {
++        count += match *statement {
++            Statement::Store { pointer, .. } => usize::from(is_v(pointer)),
++            Statement::Call { ref arguments, .. } if arguments.iter().any(|&a| is_v(a)) => {
++                return None;
++            }
++            Statement::Block(ref b) => store_count(function, b, v)?,
++            Statement::If {
++                ref accept,
++                ref reject,
++                ..
++            } => store_count(function, accept, v)? + store_count(function, reject, v)?,
++            Statement::Switch { ref cases, .. } => {
++                let counts = cases
++                    .iter()
++                    .map(|case| store_count(function, &case.body, v));
++                counts.sum::<Option<usize>>()?
++            }
++            Statement::Loop {
++                ref body,
++                ref continuing,
++                ..
++            } => store_count(function, body, v)? + store_count(function, continuing, v)?,
++            _ => 0,
++        };
++    }
++    Some(count)
++}
+diff --git a/naga/src/proc/mod.rs b/naga/src/proc/mod.rs
+index ae93a53d3..bc2b09b9a 100644
+--- a/naga/src/proc/mod.rs
++++ b/naga/src/proc/mod.rs
+@@ -3,6 +3,7 @@
+ */
+ 
+ mod constant_evaluator;
++mod counted_loop;
+ mod emitter;
+ pub mod index;
+ mod keyword_set;
+@@ -16,6 +17,7 @@ mod typifier;
+ pub use constant_evaluator::{
+     ConstantEvaluator, ConstantEvaluatorError, ExpressionKind, ExpressionKindTracker,
+ };
++pub use counted_loop::{find_counted_loop, CountedLoop};
+ pub use emitter::Emitter;
+ pub use index::{BoundsCheckPolicies, BoundsCheckPolicy, IndexableLength, IndexableLengthError};
+ pub use keyword_set::{CaseInsensitiveKeywordSet, KeywordSet};

@@ -1,0 +1,6 @@
+variant          front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
+n32 hand for         4.44     7.84    1066  9ce4e01f     68.231   63.509   76.400    ref  0
+n32 tint rolled      6.74    10.24    1162  3368baca     70.040   63.720   76.102    yes  0
+n32 naga rolled      7.59    10.44    1086  8256be6c     73.767   63.197   85.940    yes  0
+n32 tint manual     12.57    25.73    6524  1afcb4ff      4.272    4.270    4.514    yes  0.0234
+n32 naga manual     11.99    32.38    6918  5bd72714      4.682    4.679    4.873    yes  0.0352

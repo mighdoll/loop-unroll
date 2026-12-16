@@ -1,0 +1,22 @@
+variant              front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
+hand for                 4.35     9.07    2544  db7d7278      6.275    6.273    6.486    ref  0
+hand for+hint            4.26    10.11    2364  5c3ffcc4      1.483    1.482    1.486    yes  0.00781
+hand manual              6.72    10.03    2414  b0192325      1.470    1.469    1.522    yes  0.00684
+tint                     6.86    11.60    2658  cf24034e      6.294    6.292    6.570    yes  0
+tint+hint                6.91    11.59    2580  5787ff04      1.515    1.513    1.570    yes  0.00488
+tint manual              9.52    11.12    2570  44bd5938      1.483    1.482    1.502    yes  0.00488
+naga                     7.45    10.23    1738  fee08d32      9.584    9.580    9.904    yes  0
+naga+hint                7.34     9.72    1738  fee08d32      9.584    9.580   10.026    yes  0
+naga manual              8.22    11.39    2578  ec28661a      1.484    1.483    1.485    yes  0.00781
+naga folded              7.22    10.02    1716  6c8d42ee      9.602    9.578    9.905    yes  0
+naga folded+hint         6.83     9.58    1716  6c8d42ee      9.585    9.576   10.139    yes  0
+u32 folded               6.74    11.23    2528  0878b8dc      9.281    9.279    9.612    yes  0
+u64 folded               7.22     9.21    1636  0e77bcaa      9.462    9.459    9.796    yes  0
+u64 folded+hint          6.60     9.60    1636  0e77bcaa      9.461    9.460   10.006    yes  0
+nobound                  6.80     9.72    1890  c024c3d2      6.500    6.489    6.797    yes  0
+nobound+hint             6.38     9.39    1890  c024c3d2      6.503    6.494    6.858    yes  0
+nobound manual           8.22    11.02    2500  e259aecb      1.466    1.465    1.467    yes  0.00781
+nobound folded           6.93    10.81    2606  3b54155a      6.192    6.188    6.491    yes  0
+nobound folded+hint      6.57    10.71    2426  f896ddfa      1.490    1.489    1.491    yes  0.00781
+fix                      6.94    10.94    2660  1b18186d      6.386    6.383    6.604    yes  0
+fix+hint                 6.53    10.95    2562  ed54010a      1.498    1.496    1.548    yes  0.00781

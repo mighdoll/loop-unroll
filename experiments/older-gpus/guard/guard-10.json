@@ -1,0 +1,21 @@
+{
+  "threads": [262144],
+  "threadgroup": [64],
+  "entry": "k",
+  "tolerance": { "rel": 1e-5 },
+  "resources": [
+    { "name": "in", "buffer": "f32", "count": 262144, "binding": 0, "random": { "seed": 1 } },
+    { "name": "out", "buffer": "f32", "count": 1048576, "binding": 1, "output": true },
+    { "name": "steps", "buffer": "u32", "values": [256], "binding": 2 }
+  ],
+  "variants": [
+    { "name": "rolled:rolled:none", "source": "n10/rolled-rolled-none.metal" },
+    { "name": "full:rolled:none", "source": "n10/full-rolled-none.metal" },
+    { "name": "full:full:none", "source": "n10/full-full-none.metal" },
+    { "name": "manual:manual:none", "source": "n10/manual-manual-none.metal" },
+    { "name": "rolled:rolled:tint", "source": "n10/rolled-rolled-tint.metal" },
+    { "name": "full:full:tint", "source": "n10/full-full-tint.metal" },
+    { "name": "rolled:rolled:naga", "source": "n10/rolled-rolled-naga.metal" },
+    { "name": "full:full:naga", "source": "n10/full-full-naga.metal" }
+  ]
+}

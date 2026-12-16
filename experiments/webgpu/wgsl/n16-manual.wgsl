@@ -1,0 +1,65 @@
+const N = 16;
+
+@group(0) @binding(0) var<storage, read> src: array<vec4f>;
+@group(0) @binding(1) var<storage, read_write> dst: array<vec4f>;
+@group(0) @binding(2) var<uniform> steps: u32;
+
+@compute @workgroup_size(64)
+fn k(@builtin(global_invocation_id) gid: vec3u) {
+  let id = gid.x;
+  var w: array<f32, N>;
+  var c: array<vec4f, N>;
+  { const i = 0; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 1; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 2; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 3; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 4; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 5; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 6; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 7; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 8; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 9; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 10; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 11; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 12; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 13; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 14; w[i] = 0.0; c[i] = vec4f(0.0); }
+  { const i = 15; w[i] = 0.0; c[i] = vec4f(0.0); }
+  for (var s = 0u; s < steps; s++) {
+    let v = src[(id + s) & 0xffffu];
+    { const i = 0; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 1; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 2; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 3; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 4; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 5; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 6; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 7; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 8; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 9; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 10; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 11; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 12; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 13; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 14; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+    { const i = 15; let q = v.x * f32(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N / 2) % N] += v.yxwz * w[i]; }
+  }
+  var r = vec4f(0.0);
+  { const i = 0; r += c[i] / max(w[i], 1e-5); }
+  { const i = 1; r += c[i] / max(w[i], 1e-5); }
+  { const i = 2; r += c[i] / max(w[i], 1e-5); }
+  { const i = 3; r += c[i] / max(w[i], 1e-5); }
+  { const i = 4; r += c[i] / max(w[i], 1e-5); }
+  { const i = 5; r += c[i] / max(w[i], 1e-5); }
+  { const i = 6; r += c[i] / max(w[i], 1e-5); }
+  { const i = 7; r += c[i] / max(w[i], 1e-5); }
+  { const i = 8; r += c[i] / max(w[i], 1e-5); }
+  { const i = 9; r += c[i] / max(w[i], 1e-5); }
+  { const i = 10; r += c[i] / max(w[i], 1e-5); }
+  { const i = 11; r += c[i] / max(w[i], 1e-5); }
+  { const i = 12; r += c[i] / max(w[i], 1e-5); }
+  { const i = 13; r += c[i] / max(w[i], 1e-5); }
+  { const i = 14; r += c[i] / max(w[i], 1e-5); }
+  { const i = 15; r += c[i] / max(w[i], 1e-5); }
+  dst[id] = r;
+}

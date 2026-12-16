@@ -1,0 +1,41 @@
+#include <metal_stdlib>
+using namespace metal;
+constant int N = 10;
+kernel void k(device const float4* in [[buffer(0)]], device float4* out [[buffer(1)]], constant uint& steps [[buffer(2)]], uint id [[thread_position_in_grid]]) {
+  float w[N]; float4 c[N];
+  { const int i = 0; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 1; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 2; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 3; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 4; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 5; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 6; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 7; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 8; { w[i] = 0; c[i] = float4(0); } }
+{ const int i = 9; { w[i] = 0; c[i] = float4(0); } }
+  for (uint s = 0; s < steps; s++) {
+    float4 v = in[(id + s) & 0xffff];
+    { const int i = 0; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 1; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 2; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 3; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 4; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 5; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 6; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 7; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 8; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+{ const int i = 9; { float q = v.x * float(i) + v.y; w[i] += q * q; c[i] += v * q; c[(i + N/2) % N] += v.yxwz * w[i]; } }
+  }
+  float4 r = float4(0);
+  { const int i = 0; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 1; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 2; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 3; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 4; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 5; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 6; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 7; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 8; { r += c[i] / max(w[i], 1e-5f); } }
+{ const int i = 9; { r += c[i] / max(w[i], 1e-5f); } }
+  out[id] = r;
+}

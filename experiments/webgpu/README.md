@@ -1,0 +1,361 @@
+# Unroll hints in MSL from Tint and naga
+
+This experiment asks whether a WGSL `@unroll` would work on Metal if Tint and
+naga turned it into `#pragma clang loop unroll(full)`, and how much unrolling
+in WGSL source gains today. It uses the probe kernel (`probe/GuardSweep.swift`)
+on an M5 Max with macOS 27.2.1, and MSL from the real generators at the
+settings that Dawn and wgpu use.
+
+## Answer
+
+For Tint's MSL, yes. With the pragma before its three array loops, the
+compiler unrolls them, and the hinted kernel runs 2 to 6% slower than the
+manually unrolled one. At N = 32 the rolled kernel takes 68.7 ms, the hinted
+one 4.66 ms, and the manual one 4.39 ms. At N = 8 the compiler unrolls the
+loops without the hint.
+
+For naga's MSL as wgpu generates it, no. The hint leaves the native code
+byte-identical at every N. Two things in naga's loops block it, and each one
+is enough by itself.
+
+- naga adds a loop counter when `force_loop_bounding` is on, as it is by
+  default in wgpu. The hint has no effect while a counter is there, and that
+  holds for a scalar 64-bit counter in place of naga's `uint2` too. With a
+  scalar 32-bit counter, the hint crashes Metal's compiler service.
+- naga reads the loop index into a temporary for the exit test, as in
+  `int _e6 = i; if (_e6 < 16) {} else { break; }`. Clang routes that `break`
+  through a cleanup switch on the loop's back edge. When the Metal front end
+  simplifies the switch, it drops the loop's metadata, and the unroll hint
+  with it. The probe's hand copy of naga's loop tested `i` directly, so the
+  probe didn't see this.
+
+A prototype naga fix, `naga-counted-loop.patch`, removes both for loops that
+it can prove finite, as Tint does. It leaves out the counter and writes the
+exit test as `if (i < 16)`. With the fix, the hinted kernel takes 1.50, 2.67,
+and 4.47 ms at N = 16, 24, and 32, as fast as or faster than manual unrolling
+through naga (1.48, 3.28, and 4.86 ms).
+
+Unrolling in WGSL helps a lot today. Times through Dawn and wgpu themselves,
+in ms, from `results/e2e.txt`:
+
+| N  | Dawn rolled | Dawn manual | gain | wgpu rolled | wgpu manual | gain |
+| -- | ----------: | ----------: | ---: | ----------: | ----------: | ---: |
+| 8  |        0.79 |        0.78 | 1.0x |        12.1 |        0.77 |  16x |
+| 16 |        6.29 |        1.48 | 4.2x |        9.58 |        1.48 | 6.5x |
+| 24 |        30.3 |        2.65 |  11x |        32.7 |        3.10 |  11x |
+| 32 |        70.8 |        4.27 |  17x |        71.8 |        4.95 |  14x |
+
+At N = 8, the loop counter in wgpu's MSL also stops the compiler from
+unrolling the loops by itself, so wgpu's rolled kernel is 15 times slower than
+Dawn's. MSL from the patched naga runs it in 0.77 ms in the harness, without a
+hint.
+
+These end-to-end times match the harness times for the same MSL to within 1%,
+apart from the noisy rolled rows at N = 32 and wgpu's manual kernels at
+N = 24 and 32. For those two, wgpu compiles with `preserveInvariance`, which
+the harness can't set, and that option changes their native code. Every
+kernel's output through Dawn and wgpu is bit-identical to the harness's output
+for the same MSL.
+
+## Results
+
+Median GPU time in ms, from `results/n*.txt`. Each run interleaves all of a
+column's variants. Variants are described below the tables.
+
+| Variant | 8 | 16 | 24 | 32 |
+| --- | ---: | ---: | ---: | ---: |
+| hand for | 0.76 | 6.28 | 30.8 | 71.4 |
+| hand for+hint | 0.75 | 1.48 | 2.57 | 4.22 |
+| hand manual | 0.76 | 1.47 | 2.54 | 4.06 |
+| tint | 0.79 | 6.29 | 30.4 | 68.7 |
+| tint+hint | 0.79 | 1.51 | 2.77 | 4.66 |
+| tint manual | 0.78 | 1.48 | 2.65 | 4.39 |
+| naga | 12.0 | 9.58 | 33.3 | 68.9 |
+| naga+hint | 12.1 | 9.58 | 33.6 | 71.4 |
+| naga manual | 0.77 | 1.48 | 3.28 | 4.86 |
+| naga folded | 12.1 | 9.60 | 33.9 | 73.3 |
+| naga folded+hint | 12.0 | 9.58 | 33.5 | 71.1 |
+| u32 folded | 11.8 | 9.28 | 33.7 | 71.5 |
+| u64 folded | 11.7 | 9.46 | 34.0 | 69.9 |
+| u64 folded+hint | 11.7 | 9.46 | 33.3 | 73.8 |
+| nobound | 0.77 | 6.50 | 15.7 | 54.2 |
+| nobound+hint | 0.76 | 6.50 | 15.7 | 55.3 |
+| nobound manual | 0.75 | 1.47 | 3.12 | 4.65 |
+| nobound folded | 0.75 | 6.19 | 30.5 | 72.7 |
+| nobound folded+hint | 0.75 | 1.49 | 2.89 | 4.32 |
+| fix | 0.77 | 6.39 | 30.4 | 69.6 |
+| fix+hint | 0.77 | 1.50 | 2.67 | 4.47 |
+
+Native code size in bytes and hash. Where a hint has no effect, the hinted
+row has the same hash as the row above it.
+
+| Variant | 8 | 16 | 24 | 32 |
+| --- | ---: | ---: | ---: | ---: |
+| hand for | 1050 `5b1a8f42` | 2544 `db7d7278` | 1222 `0388ffab` | 1066 `9ce4e01f` |
+| hand for+hint | 1050 `5b1a8f42` | 2364 `5c3ffcc4` | 3758 `3225ed8c` | 6208 `680716ec` |
+| hand manual | 1048 `1a601512` | 2414 `b0192325` | 3628 `156e47ec` | 6480 `aed752fc` |
+| tint | 1166 `2c1226ce` | 2658 `cf24034e` | 1242 `249837cf` | 1162 `3368baca` |
+| tint+hint | 1166 `2c1226ce` | 2580 `5787ff04` | 4090 `a4621325` | 6618 `6fe1c003` |
+| tint manual | 1188 `4df84a46` | 2570 `44bd5938` | 4032 `4c8a9e55` | 6524 `1afcb4ff` |
+| naga | 3196 `4705fa5d` | 1738 `fee08d32` | 1118 `e6f91970` | 1086 `8256be6c` |
+| naga+hint | 3196 `4705fa5d` | 1738 `fee08d32` | 1118 `e6f91970` | 1086 `8256be6c` |
+| naga manual | 1204 `807ae6ae` | 2578 `ec28661a` | 4618 `b6983168` | 6918 `5bd72714` |
+| naga folded | 3178 `a48f958e` | 1716 `6c8d42ee` | 1096 `6cb62681` | 1064 `4c1e2502` |
+| naga folded+hint | 3178 `a48f958e` | 1716 `6c8d42ee` | 1096 `6cb62681` | 1064 `4c1e2502` |
+| u32 folded | 4744 `491eaa4b` | 2528 `0878b8dc` | 1320 `f93448d3` | 1288 `8a4d3d67` |
+| u64 folded | 3074 `a6952108` | 1636 `0e77bcaa` | 1028 `5f59377c` | 994 `62704d25` |
+| u64 folded+hint | 3074 `a6952108` | 1636 `0e77bcaa` | 1028 `5f59377c` | 994 `62704d25` |
+| nobound | 1338 `5d9db662` | 1890 `c024c3d2` | 2128 `f3efc90f` | 2398 `688649ad` |
+| nobound+hint | 1338 `5d9db662` | 1890 `c024c3d2` | 2128 `f3efc90f` | 2398 `688649ad` |
+| nobound manual | 1576 `df7144e2` | 2500 `e259aecb` | 4378 `87148b1e` | 6736 `223f88f9` |
+| nobound folded | 1100 `d99075c7` | 2606 `3b54155a` | 1222 `1ff6a046` | 1142 `c7f74ce4` |
+| nobound folded+hint | 1100 `d99075c7` | 2426 `f896ddfa` | 4224 `73450f40` | 6278 `5d3905cc` |
+| fix | 1176 `8aa7cd55` | 2660 `1b18186d` | 1254 `e45d3930` | 1174 `6e4cd0c5` |
+| fix+hint | 1176 `8aa7cd55` | 2562 `ed54010a` | 3940 `863e1e1d` | 6802 `9c7582c0` |
+
+The variants are these. A `+hint` variant has the pragma before each of the
+three array loops, and `manual` is the MSL generated from the manually
+unrolled WGSL.
+
+- `hand` is the probe's own MSL. Its hashes match `probe/results-Guard.txt`.
+- `tint` is the MSL that Dawn compiles.
+- `naga` is the MSL that wgpu compiles.
+- `naga folded` is `naga` with each array loop's exit test rewritten to
+  test `i` directly. Its counter is unchanged.
+- `u32 folded` and `u64 folded` are `naga folded` with a scalar counter in
+  place of the `uint2` one. `u32 folded+hint` isn't in the table, because it
+  crashes the compiler service at every N (`results/u32-n*.txt`).
+- `nobound` is naga's MSL with `force_loop_bounding` off, and `nobound
+  folded` also has the exit tests rewritten.
+- `fix` is the MSL from naga with `naga-counted-loop.patch`.
+
+`nobound` runs faster than the other rolled kernels at N = 24 and 32 (15.7
+and 54 ms), with different native code. I didn't look into why.
+
+## Setup
+
+`wgsl.ts` writes the probe kernel in WGSL to `wgsl/`, rolled and with all
+three array loops manually unrolled. Each manual copy declares its index as
+`const i = 0;` and so on, as the probe's manual MSL declares `const int i`.
+With constant indices, neither generator adds bounds checks to the arrays.
+
+`tint.ts` gets Dawn's MSL from the `webgpu` npm package (0.3.10), with
+`dump_shaders` and `disable_symbol_renaming`. Dawn renames symbols by
+default, and the renamed MSL compiles to identical native code
+(`results/renamed-n*.txt`).
+
+`naga-msl/` calls naga with the options that wgpu-hal's Metal backend uses.
+They come from `load_shader` and `create_pipeline_layout` in
+`wgpu-hal/src/metal/device.rs`, at wgpu commit `18da915b3c44`:
+
+- `bounds_check_policies` is `Restrict` for indices, buffers, and image loads,
+  and `Unchecked` for binding arrays. `force_loop_bounding` is on. Both follow
+  the module's runtime checks, and `Device::create_shader_module` in
+  `wgpu/src/api/device.rs` turns them all on.
+- `lang_version` is (4, 0). `wgpu-hal/src/metal/adapter.rs` picks MSL 4.0 on
+  macOS 26 and later.
+- The binding map gives buffer slots in layout order (0, 1, 2), and puts the
+  buffer-sizes buffer after them, at 3, because the layout has storage buffers.
+- `fake_missing_bindings` is off, and zero initialization of workgroup memory
+  is on.
+
+The MSL that wgpu itself logs is byte-identical to `naga-msl`'s for all eight
+kernels. `wgpu-time` captures it from wgpu-hal's debug log, and
+`e2e-report.ts` compares the two files.
+
+The two implementations set these compile options, which the manifests
+copy.
+
+| Option | Dawn | wgpu |
+| --- | --- | --- |
+| language version | not set, so Metal's default (4.1 here) | 4.0 |
+| math mode | relaxed, by `#pragma METAL fp math_mode(relaxed)` at the top of its MSL | not set, so Metal's default (fast) |
+| `preserveInvariance` | only for shaders that use `@invariant` | always |
+
+The Dawn options come from `ShaderModuleMTL.mm` in Dawn at commit
+`e832cc409215`, and the dumped MSL agrees. The harness can't set
+`preserveInvariance`. `CodeHash.swift` compiles each of naga's kernels with
+and without it (`results/invariance.txt`), except the ones that crash the
+compiler. It changes the native code of all 12 manual kernels, and of no rolled
+or hinted kernel.
+
+`variants.ts` inserts the pragma on the line before each loop that doesn't
+mention `steps`. The steps loop contains the accumulate loop, so those are the
+three array loops. It checks that it inserted exactly three. It also writes
+the text rewrites of naga's MSL and the manifests.
+
+## The naga fix
+
+`naga-counted-loop.patch` adds `naga::proc::find_counted_loop` and uses it in
+the MSL writer. It applies to wgpu `18da915b3c44`. The check matches Tint's
+`LoopAnalysis` (`src/tint/lang/core/ir/analysis/loop_analysis.cc`). A loop
+qualifies when, for some `i32` or `u32` local variable `v`, all of these hold.
+
+- The body starts with an `if` that compares `v`, loaded in that iteration,
+  with a constant, using `<`, `<=`, `>`, or `>=`. One branch of the `if`
+  starts with `break`.
+- The constant isn't the minimum or maximum of its type, so the comparison
+  is true for some values of `v` and false for others.
+- The loop's only store to `v` is a top-level statement of `continuing` that
+  stores `v + 1`, `1 + v`, or `v - 1`.
+- No call in the loop gets a pointer to `v`.
+
+Integer arithmetic wraps, so `v` reaches every value of its type within 2^32
+iterations, and the loop must exit. For such a loop, the writer leaves out the
+counter and writes the exit test's load of `v` inline.
+
+This covers `for (var i = 0; i < N; i++)`, `i += 1`, `i--`, bounds written as
+literals or module constants, and `loop` statements that start with the same
+test. It doesn't cover these loops, which keep their counter and so can't be
+unrolled by a hint:
+
+- bounds that aren't constants, such as a uniform, a `let`, or an override
+- conditions combined with `&&`, and steps other than one, such as `i += 2`
+- `while` loops that step the index in the body, and `loop` statements that
+  exit with `break if` in `continuing`
+
+Tint misses the same loops. Its constant check is a little looser, because it
+rejects only the extreme value that makes the comparison constant.
+
+The fix inlines only the exit test's temporary. Other naga loops probably
+still lose their loop metadata when naga declares a temporary in the loop's
+own scope before a `break`. That doesn't matter for full unrolling, which
+needs a counted loop anyway, but it would matter for other loop hints. I
+didn't test that.
+
+The fix is for MSL only. naga's SPIR-V and HLSL writers also add counters, and
+could use the same check.
+
+Testing was limited. naga's 140 unit tests and 217 of its integration tests
+pass. The other 6 need `spirv-cross` or `spirv-val`, which aren't installed,
+and they include the snapshot tests, so I couldn't update the snapshots. In
+their place, I ran naga-cli, with and without the patch, on the 154 of naga's
+168 WGSL test inputs that it translates to MSL (with `Restrict` index checks
+and MSL 3.2). The patch changes the MSL of 9 of them, and all 9 still compile
+with `xcrun metal`. The patch adds no tests.
+
+## Loop metadata in naga's MSL
+
+Without a counter, naga's loops lose the hint in the Metal front end, before
+native code generation. Compiled offline with `xcrun metal -O2 -S -emit-llvm`
+(front end 32023.928), the AIR of Tint's hinted kernel keeps
+`llvm.loop.unroll.full` on its loops. The AIR of `nobound+hint` keeps it at
+`-O0`, but has no loop metadata at all at `-O2`. `-mllvm -print-after-all`
+shows where it goes. Clang emits the loop's back edge as a `switch` over
+cleanup destinations, carrying `!llvm.loop`, because the `break` leaves the
+scope of the temporary `_e6`. The second `SimplifyCFGPass` on the kernel turns
+that switch into an `icmp` and a `br`, and the new branch has no `!llvm.loop`.
+
+With the counter, the metadata survives into the AIR once the exit test is
+folded, and the native code is still unchanged. So the counter seems to block
+the unroll later, when Metal compiles AIR to native code.
+
+With the scalar 32-bit counter and the hint, `MTLCompilerService` grows to
+about 12 GB and aborts in `llvm::UnrollLoop` -> `llvm::CloneBasicBlock` (crash
+reports in `~/Library/Logs/DiagnosticReports/MTLCompilerService-*.ips`). It
+also aborts when given a `.metallib` built offline, so the crash is in native
+code generation. My guess is that it tries to unroll to the counter's 2^32
+trip count.
+
+## Differences from the probe's hand-copied forms
+
+Tint's array loops have the form that the probe copied, with no counter. The
+real output also has a `uint2` counter on the steps loop, a `tint_mod_i32`
+helper for `%`, clamps on the buffer indices, the relaxed math pragma, and the
+kernel body in a separate function. It has no clamps on the array indices,
+which Tint's robustness transform leaves out when its integer range analysis
+proves an index in range. The native code differs from the
+probe's Tint rows (2658 against 2544 bytes at N = 16), but the hint works the
+same way.
+
+naga's real output differs from the probe's copy in four ways.
+
+- The exit test reads `i` through a temporary. This alone blocks the hint.
+- Every array index is clamped, as in `w.inner[metal::min(unsigned(_e9),
+  15u)]`, because wgpu asks for `Restrict` bounds checks. The probe's copy
+  came from naga-cli's defaults, which check nothing.
+- `%` goes through a `naga_mod` helper.
+- Loop variables are declared at the top of the function, and reset before
+  the inner loop.
+
+Removing the clamps and `naga_mod` by hand from `nobound+hint` at N = 16 gives
+identical native code, so the compiler already removes them.
+
+The probe's conclusion about naga's `loop_init` flag holds: the hinted
+`nobound folded` and `fix` kernels keep the flag and unroll.
+
+## Timing through Dawn and wgpu
+
+`dawn-time.ts` and `wgpu-time/` time the rolled and manual WGSL the way the
+harness times MSL: the same input data (drand48 after `srand48(1)`), one
+command buffer per dispatch, kernels taking turns, and 5 warmup and 50 timed
+rounds. GPU time is the difference of timestamps written at the start and end
+of the compute pass. Both run under `lockf -k /tmp/gpu-timing.lock`.
+
+Dawn quantizes timestamps to 65.536 us by default. `dawn-time.ts` turns that
+off with `disable-dawn-features=timestamp_quantization`, and the timestamps
+then vary below a microsecond.
+
+wgpu's timestamps were wrong at first. wgpu-hal resolves timestamp queries
+with a blit `resolveCounters` in the same command buffer as the pass
+(`copy_query_results` in `wgpu-hal/src/metal/command.rs`). The resolve can run
+before the pass's end-of-encoder sample is written, so each dispatch read the
+previous one's timestamps. Dawn has a workaround for this race on newer Apple
+GPUs, the `metal_serialize_timestamp_generation_and_resolution` toggle
+(crbug.com/372698905), and wgpu-hal's resolve at this commit has none.
+`wgpu-time`
+resolves in a separate submission after the dispatch finishes. That may be
+worth reporting to wgpu.
+
+## Rerunning
+
+Run the scripts from this directory. You need Node 24, Xcode's `swiftc`,
+Rust 1.93 or later, the harness built (`harness/build.sh`), and the `webgpu`
+npm package (`npm install` here, or set `WEBGPU_PACKAGE` to a copy). Cargo
+builds go to `$CARGO_TARGET_DIR` if it's set.
+
+```sh
+npm install
+git clone https://github.com/gfx-rs/wgpu /tmp/wgpu-base
+git -C /tmp/wgpu-base checkout 18da915b3c44
+git clone /tmp/wgpu-base /tmp/wgpu-fix
+git -C /tmp/wgpu-fix apply $PWD/naga-counted-loop.patch
+./run.sh /tmp/wgpu-base /tmp/wgpu-fix    # results/n*.txt, a few minutes
+./e2e.sh /tmp/wgpu-base                  # results/e2e.txt
+node table.ts                            # the two tables above
+```
+
+`run.sh` regenerates the WGSL, both generators' MSL, the variants, and the
+manifests, and then runs the harness. `U32=1 run.sh ...` also records the
+compiler crash with the 32-bit counter, which takes several minutes and about
+12 GB per attempt. `e2e.sh` times the WGSL through Dawn and wgpu, times the
+same MSL in the harness, and compares them.
+
+Generated files go to `gen/`, which git ignores. `results/` keeps the harness
+tables and the other text output.
+
+## Limits
+
+- This is one kernel on one GPU and one macOS version. `../kuwahara`
+  covers a real shader, and `../older-gpus` covers older Apple GPUs.
+- Neither generator emits the hint. The script inserts it where a generator
+  would, before the loop statement, so this shows what a generator could get.
+- Dawn comes from the npm package, whose Dawn commit I couldn't find. The
+  option settings come from Dawn's source at `e832cc409215` (July 2026), and
+  the dumped MSL agrees with them.
+- The `naga manual` and `nobound manual` rows aren't the exact code wgpu
+  runs, as described under Setup. A `preserveInvariance` variant option in the
+  harness would fix that.
+- The harness stops at the first variant that fails to compile, so the
+  crashing `u32 folded+hint` variants have their own manifests.
+- I tried three counter forms: naga's `uint2`, and scalar 32 and 64 bit
+  counters. The hint is ignored with the `uint2` and 64 bit ones, and crashes
+  the compiler with the 32 bit one. I didn't try a counter tested only at the
+  loop's end, or WebKit's `volatile` form.
+- The slow rolled rows vary by 5 to 10% between runs. Native code hashes
+  don't vary. I ran the main manifests twice, and every variant that both runs
+  had got the same hash.
+- Compile times are in `results/n*.txt` but are approximate, because other
+  compiles were running at the same time.
+- Math modes differ between the generators (fast for the hand MSL and naga,
+  relaxed for Tint), so comparisons across generators include that.

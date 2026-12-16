@@ -1,0 +1,12 @@
+[package]
+name = "wgpu-time"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# wgpu comes from a checkout, chosen by wgpu-time.sh with
+# --config 'patch.crates-io.wgpu.path="<checkout>/wgpu"'.
+[dependencies]
+log = "0.4"
+pollster = "1"
+wgpu = "30"
