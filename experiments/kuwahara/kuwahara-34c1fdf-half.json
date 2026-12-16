@@ -1,0 +1,93 @@
+{
+  "groups": [
+    128,
+    96
+  ],
+  "threadgroup": [
+    16,
+    16
+  ],
+  "entry": "kuwahara_anisotropic",
+  "tolerance": {
+    "abs": 0.0009765625
+  },
+  "resources": [
+    {
+      "name": "input",
+      "texture": "rgba16Float",
+      "width": 2048,
+      "height": 1536,
+      "binding": 0,
+      "file": "inputs/image.rgba16f.bin"
+    },
+    {
+      "name": "tensor",
+      "texture": "rgba16Float",
+      "width": 2048,
+      "height": 1536,
+      "binding": 1,
+      "file": "inputs/tensor.rgba16f.bin"
+    },
+    {
+      "name": "output",
+      "texture": "rgba16Float",
+      "width": 2048,
+      "height": 1536,
+      "access": "write",
+      "binding": 2,
+      "output": true
+    },
+    {
+      "name": "params",
+      "buffer": "f32",
+      "values": [
+        8.0,
+        1.0,
+        16.0
+      ],
+      "binding": 0
+    }
+  ],
+  "variants": [
+    {
+      "name": "rolled",
+      "source": "34c1fdf/rolled.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "hinted",
+      "source": "34c1fdf/hinted.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "hinted-inner",
+      "source": "34c1fdf/hinted-inner.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "manual",
+      "source": "34c1fdf/manual.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "enable",
+      "source": "34c1fdf/enable.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "disable",
+      "source": "34c1fdf/disable.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "disable-inner",
+      "source": "34c1fdf/disable-inner.metal",
+      "languageVersion": "2.2"
+    },
+    {
+      "name": "disable-outer",
+      "source": "34c1fdf/disable-outer.metal",
+      "languageVersion": "2.2"
+    }
+  ]
+}
