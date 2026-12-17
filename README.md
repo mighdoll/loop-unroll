@@ -19,7 +19,7 @@ The answer depends on the compiler that each platform uses.
 | Platform and compiler | Unrolls by itself? | Respects a hint? |
 | --- | --- | --- |
 | Apple, Metal | only small loops | yes in Tint's code, no in naga's |
-| Android, Arm's driver | no, on the one phone tested | not tested |
+| Android, Arm's driver | not in Chrome, on the one phone tested | not tested, but unlikely in Chrome |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
 | AMD's LLPC | yes, but usually with worse code than unrolling in WGSL | reads it, but it has nothing to add |
@@ -28,7 +28,7 @@ Tint is the shader compiler in Chrome, and naga is the one in Firefox.
 
 - Unrolling in WGSL makes Blender's shader 11x faster on an M5 Max, in Chrome,
   Firefox, and Safari. It's 14x faster on an iPhone 14 Pro Max and 8x faster on
-  an Android phone with an Arm GPU.
+  a Pixel 6a.
 - On the phones, unrolling loops of up to 16 iterations helps a lot, but
   unrolling 32 iterations gains little.
 - On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
@@ -88,7 +88,7 @@ hardly matters there.
 
 These are speedups from the same page on other devices.
 
-| Shader                      | Arm phone, Chrome | iPhone 14 Pro Max | iPad Pro M4, Safari |
+| Shader                      | Pixel 6a, Chrome  | iPhone 14 Pro Max | iPad Pro M4, Safari |
 | --------------------------- | ----------------- | ----------------- | ------------------- |
 | small arrays, 4 iterations  | 27.8x             | 2.2x              | 1.7x                |
 | small arrays, 8 iterations  | 54.2x             | 2.3x              | 1.6x                |
@@ -97,6 +97,11 @@ These are speedups from the same page on other devices.
 | image filter, 8 iterations  | 17.8x             | 11.3x             | 8.9x                |
 | Blender's Kuwahara filter   | 7.9x              | 14.3x             | 13.0x               |
 | noise without arrays, 8     | 1.1x              | 1.2x              | 1.2x                |
+
+Chrome for Android makes loops hard to unroll on Arm GPUs, and soon on Qualcomm
+GPUs. To avoid a driver bug, it combines each branch condition, including a
+loop's exit test, with a value that the compiler can't predict. That probably
+explains the Pixel's slow loops.
 
 Details are in [web/results](web/results/README.md).
 
