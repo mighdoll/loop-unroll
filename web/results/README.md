@@ -33,16 +33,17 @@ Chrome changes every branch in a shader for Arm GPUs, and that probably stops
 the driver from unrolling loops. Since December 2026, Dawn combines each `if`
 and `switch` condition with a zero that it passes in at run time, to avoid a bug
 in Arm's compiler (Dawn commit `dc8b9ca86b`). A loop's exit test is one of these
-conditions. `i < 8` becomes `(i < 8) != (zero != 0)`, so the compiler can't tell how many
-times the loop runs.
+conditions. `i < 8` becomes `(i < 8) != (zero != 0)`, so the compiler can't tell
+how many times the loop runs.
 
 - The guards apply to every Arm GPU with Arm's own driver, whatever the driver's
   version. They cover every `if` and `switch` whose condition isn't a constant.
-  The bug is a use-after-free in Arm's compiler, so the change was also made to
+  The bug is a use-after-free in Arm's compiler, and the change was also made to
   release branches. It's in Chrome 160, and in late releases of Chrome 159
   (159.0.8154.115, but not 159.0.8154.59).
 - Dawn has since added the guards for PowerVR GPUs (`9fab07c532`) and Qualcomm
-  GPUs (`4b9a15b31d`), so later Chrome versions will have them there too.
+  GPUs (`4b9a15b31d`). Those are in the release branch for Chrome 161, and not in
+  Chrome 160.
 - They haven't been narrowed, as of Dawn `5dab2ad9bf` on 2026-12-16. Comments in
   the source say to limit them to old drivers once the drivers are fixed.
 - A hint is unlikely to help, because a compiler can't fully unroll a loop of
