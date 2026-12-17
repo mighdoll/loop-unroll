@@ -11,6 +11,7 @@
 enum { maxWorkgroups = 32768, maxRepeats = 4096, warmupRounds = 2 };
 
 static int time_passes(Gpu *g, const Clock *clock, Run *const *runs, int count, double *ms);
+static void bind(VkCommandBuffer cb, const Run *run);
 
 Clock bench_clock(Gpu *g, Run probe, int allowTimestamps) {
   if (allowTimestamps && g->timestampBits) {
@@ -82,9 +83,7 @@ void bench_output(Gpu *g, const Run *run, uint32_t workgroups, float *out) {
   gpu_barrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
               VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
               VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
-  vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, run->pipeline);
-  vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, run->bindings->layout, 0, 1,
-                          &run->bindings->set, 0, NULL);
+  bind(cb, run);
   vkCmdDispatch(cb, workgroups, 1, 1);
   gpu_barrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT,
               VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
@@ -109,6 +108,18 @@ Timing bench_stats(double *samples, int count) {
 #undef AT
 }
 
+/* Binds the run's pipeline and descriptor set, and sets the zero that Dawn
+ * passes to its control-flow guards. */
+static void bind(VkCommandBuffer cb, const Run *run) {
+  vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, run->pipeline);
+  vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, run->layout, 0, 1, &run->set, 0,
+                          NULL);
+  const uint32_t zero = 0;
+  if (run->pushZero) {
+    vkCmdPushConstants(cb, run->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof zero, &zero);
+  }
+}
+
 /* Records one pass: `run->repeats` dispatches, between timestamps `query`
  * and `query` + 1 unless `query` is negative. */
 static void record_pass(Gpu *g, VkCommandBuffer cb, const Run *run, int query) {
@@ -119,9 +130,7 @@ static void record_pass(Gpu *g, VkCommandBuffer cb, const Run *run, int query) {
   if (query >= 0) {
     vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, g->queries, (uint32_t)query);
   }
-  vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, run->pipeline);
-  vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, run->bindings->layout, 0, 1,
-                          &run->bindings->set, 0, NULL);
+  bind(cb, run);
   for (uint32_t i = 0; i < run->repeats; i++) {
     // WebGPU orders dispatches that write the same buffer, as this does.
     if (i) gpu_compute_barrier(cb);

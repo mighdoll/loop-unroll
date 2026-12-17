@@ -68,6 +68,7 @@
   X(vkCmdBindPipeline)                  \
   X(vkCmdBindDescriptorSets)            \
   X(vkCmdDispatch)                      \
+  X(vkCmdPushConstants)                 \
   X(vkCmdPipelineBarrier)               \
   X(vkCmdWriteTimestamp)                \
   X(vkCmdResetQueryPool)                \

@@ -120,7 +120,7 @@ static _Noreturn void finish(int status) {
   fflush(stdout);
   if (console_is_own()) {
     printf("\nPress Enter to close this window.\n");
-    getchar();
+    (void)getchar();
   }
   exit(status);
 }
@@ -280,36 +280,43 @@ static void prepare_set(Gpu *g, const Bindings *b, const Kernel *k, Set s, SetRe
     vr->present = 1;
     vr->controls = spirv_loop_controls(vr->module->words, vr->module->count);
     check_hints(k, v, vr->controls, vr->module->name);
-    vr->compiled = compile(g, b, vr->module);
+    // Dawn's control-flow guards read a zero from the push constants.
+    int pushZero = spirv_has_push_constants(vr->module->words, vr->module->count);
+    VkPipelineLayout layout = pushZero ? b->pushLayout : b->layout;
+    vr->compiled = compile(g, layout, vr->module);
     if (vr->compiled.result != VK_SUCCESS) {
       snprintf(sr->note, sizeof sr->note, "the driver couldn't compile the %s variant (%s)",
                variantFiles[v], vk_result_name(vr->compiled.result));
       free_set(g, sr);
       return;
     }
-    vr->run = (Run){vr->compiled.pipeline, b, 64, 1};
+    vr->run = (Run){vr->compiled.pipeline, layout, b->set, pushZero, 64, 1};
   }
   VariantResult *loop = &sr->v[VARIANT_LOOP];
   if (g->hasStatistics) {
-    Compiled again = compile(g, b, loop->module);
+    Compiled again = compile(g, loop->run.layout, loop->module);
     compile_mark_unstable(&loop->compiled.stats, &again.stats);
     compiled_free(g, &again);
   }
   sr->ran = 1;
 }
 
-/* Calibrates and times a set's variants. If the GPU timestamps fail, it
- * switches to the wall clock for the rest of the run. */
-static void time_set(Gpu *g, Report *r, SetResult *sr) {
-  Run *runs[VARIANT_COUNT];
-  VariantResult *owners[VARIANT_COUNT];
+/* Calibrates and times the variants of `count` sets, which take turns. If
+ * the GPU timestamps fail, it switches to the wall clock for the rest of the
+ * run. */
+static void time_sets(Gpu *g, Report *r, SetResult **sets, int count) {
+  Run *runs[2 * VARIANT_COUNT];
+  VariantResult *owners[2 * VARIANT_COUNT];
   int n = 0;
-  for (int v = 0; v < VARIANT_COUNT; v++) {
-    if (!sr->v[v].present) continue;
-    owners[n] = &sr->v[v];
-    runs[n++] = &sr->v[v].run;
+  for (int s = 0; s < count; s++) {
+    for (int v = 0; v < VARIANT_COUNT; v++) {
+      if (!sets[s]->ran || !sets[s]->v[v].present) continue;
+      owners[n] = &sets[s]->v[v];
+      runs[n++] = &sets[s]->v[v].run;
+    }
   }
-  Timing timings[VARIANT_COUNT];
+  if (!n) return;
+  Timing timings[2 * VARIANT_COUNT];
   for (;;) {
     int failed = 0;
     for (int i = 0; i < n && !failed; i++) failed = bench_calibrate(g, &r->clock, runs[i]);
@@ -422,9 +429,17 @@ static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
   fflush(stdout);
   if (!o->compileOnly) {
     if (!r->clock.name) r->clock = bench_clock(g, tint->v[VARIANT_LOOP].run, o->timestamps);
-    for (int s = 0; s < SET_COUNT; s++) {
-      if (!kr->sets[s].ran) continue;
-      time_set(g, r, &kr->sets[s]);
+    // The guarded set and its control take turns, so that their loops'
+    // times compare.
+    Set order[SET_COUNT];
+    report_order(g, order);
+    for (int i = 0; i < SET_COUNT; i++) {
+      Set s = order[i];
+      int paired = s == SET_ARM;
+      if (s == SET_ARM_NOGUARD) continue;
+      if (!kr->sets[s].ran && !(paired && kr->sets[SET_ARM_NOGUARD].ran)) continue;
+      SetResult *sets[] = {&kr->sets[s], &kr->sets[SET_ARM_NOGUARD]};
+      time_sets(g, r, sets, paired ? 2 : 1);
       printf(", timed %s", setDirs[s]);
       fflush(stdout);
     }

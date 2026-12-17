@@ -40,7 +40,10 @@ times the loop runs.
 - Dawn commit `4b9a15b31d` does the same for Qualcomm GPUs. It's in Chromium's
   main branch, so it should reach a later Chrome.
 - A hint is unlikely to help, because a compiler can't fully unroll a loop of
-  unknown length. naga's loop counter causes the same problem on Metal.
+  unknown length. Mesa's AMD driver unrolls all of these loops without the
+  guards. With them it unrolls none, and a hint changes nothing
+  ([details](../../native-vulkan/README.md#control-flow-guards)). naga's loop
+  counter causes a similar problem on Metal.
 - Dawn adds the guards to the loops that the shader's author wrote, and not to
   some that it adds itself later. So Tint could unroll a loop before it adds
   them.

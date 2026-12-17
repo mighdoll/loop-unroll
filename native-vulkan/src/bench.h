@@ -12,7 +12,11 @@
 /* One variant's pipeline, and the dispatches in each of its passes. */
 typedef struct {
   VkPipeline pipeline;
-  const Bindings *bindings;
+  VkPipelineLayout layout;
+  VkDescriptorSet set;
+  /* 1 if the pipeline reads a zero from its push constants, as Dawn's
+   * control-flow guards do */
+  int pushZero;
   uint32_t workgroups;
   /* dispatches per pass */
   uint32_t repeats;

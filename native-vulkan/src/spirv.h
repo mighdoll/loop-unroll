@@ -30,4 +30,8 @@ const char *spirv_entry_name(const uint32_t *words, size_t count);
 
 LoopControls spirv_loop_controls(const uint32_t *words, size_t count);
 
+/* @return 1 if the module has a push constant block, which is where Dawn's
+ * immediates, such as the zero that its control-flow guards test, live */
+int spirv_has_push_constants(const uint32_t *words, size_t count);
+
 #endif

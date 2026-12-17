@@ -2,25 +2,37 @@
 
 #include <string.h>
 
-const char *const setDirs[SET_COUNT] = {"tint", "tint-reconv", "naga"};
+const char *const setDirs[SET_COUNT] = {"tint", "tint-arm", "tint-arm-noguard", "tint-reconv",
+                                        "naga"};
 const char *const variantFiles[VARIANT_COUNT] = {"loop", "unroll", "dontunroll", "let"};
 
 static const char *const programName = "loop-unroll-vulkan 1";
 static const char *const setTitles[SET_COUNT] = {
-    "Tint's SPIR-V, as Chrome sends it",
+    "Tint's SPIR-V, as Chrome sends it to GPUs without control-flow guards",
+    "Tint's SPIR-V, as Chrome 160 sends it to Arm GPUs, with control-flow guards",
+    "The same as Chrome 160 sends to Arm GPUs, without the guards",
     "Tint's SPIR-V with maximal reconvergence, which Chrome doesn't use yet",
     "naga's SPIR-V, as Firefox sends it"};
-static const char *const setNames[SET_COUNT] = {"Tint", "Tint with maximal reconvergence",
-                                                "naga"};
+static const char *const setNames[SET_COUNT] = {
+    "Tint", "Tint for Arm GPUs, with guards", "Tint for Arm GPUs, without guards",
+    "Tint with maximal reconvergence", "naga"};
+enum { armVendor = 0x13b5 };
 static const char *const variantNames[VARIANT_COUNT] = {"loop", "Unroll", "DontUnroll",
                                                         "WGSL let"};
 enum { width = 78, indent = 10 };
 
 static void print_table(FILE *f, const Report *r, Set s);
 static void print_conclusions(FILE *f, const Report *r, Set s);
+static void print_guards(FILE *f, const Report *r);
 static void print_reconvergence(FILE *f, const Report *r, int full);
 static void print_details(FILE *f, const Report *r);
 static void print_wrapped(FILE *f, const char *label, const char *text);
+
+void report_order(const Gpu *g, Set order[SET_COUNT]) {
+  static const Set arm[] = {SET_ARM, SET_ARM_NOGUARD, SET_TINT, SET_NAGA, SET_RECONV};
+  static const Set other[] = {SET_TINT, SET_NAGA, SET_ARM, SET_ARM_NOGUARD, SET_RECONV};
+  memcpy(order, g->device->props.vendorID == armVendor ? arm : other, sizeof arm);
+}
 
 void set_measured(const SetResult *s, Measured m[VARIANT_COUNT]) {
   for (int v = 0; v < VARIANT_COUNT; v++) {
@@ -81,14 +93,24 @@ void report_results(FILE *f, const Report *r, int full) {
           "2.00x is twice as fast. = marks a variant that the driver compiled to the\n"
           "same code as the loop, and ~ one with different code, where the driver\n"
           "reports statistics. loop ms is the loop's time in ms per million threads.\n"
-          "README.md explains each conclusion.\n",
+          "The guards column says what Dawn's control-flow guards change, from the\n"
+          "set without them. README.md explains each conclusion.\n",
           r->rounds);
   }
-  print_table(f, r, SET_TINT);
-  print_conclusions(f, r, SET_TINT);
-  print_table(f, r, SET_NAGA);
-  print_conclusions(f, r, SET_NAGA);
-  print_reconvergence(f, r, full);
+  // The summary has the conclusions for the first set, and the file has
+  // them for every set.
+  Set order[SET_COUNT];
+  report_order(r->gpu, order);
+  for (int i = 0; i < SET_COUNT; i++) {
+    Set s = order[i];
+    if (s == SET_RECONV) {
+      print_reconvergence(f, r, full);
+      continue;
+    }
+    print_table(f, r, s);
+    if (full || i == 0) print_conclusions(f, r, s);
+    if (s == SET_ARM) print_guards(f, r);
+  }
   if (r->stopped[0]) fprintf(f, "\nThe run stopped early. %s\n", r->stopped);
 }
 
@@ -168,32 +190,55 @@ static const char *reconvergence_change(const KernelResult *kr) {
   return with == without ? "same" : "changed";
 }
 
+/* Fills `guarded` and `control` from the guarded set and its control.
+ * @return 0, or -1 when either didn't run */
+static int guard_sets(const KernelResult *kr, Measured guarded[VARIANT_COUNT],
+                      Measured control[VARIANT_COUNT]) {
+  if (!kr->sets[SET_ARM].ran || !kr->sets[SET_ARM_NOGUARD].ran) return -1;
+  set_measured(&kr->sets[SET_ARM], guarded);
+  set_measured(&kr->sets[SET_ARM_NOGUARD], control);
+  return 0;
+}
+
+/* @return the header of the table's last column: the change that maximal
+ * reconvergence makes, or that the guards make, or null for no column */
+static const char *extra_header(const Report *r, Set s) {
+  if (r->compileOnly) return NULL;
+  if (s == SET_RECONV) return "change";
+  if (s == SET_ARM) return "guards";
+  return NULL;
+}
+
+static const char *extra_cell(const KernelResult *kr, Set s) {
+  if (s == SET_RECONV) return reconvergence_change(kr);
+  Measured guarded[VARIANT_COUNT], control[VARIANT_COUNT];
+  if (guard_sets(kr, guarded, control)) return "-";
+  return guard_label(guard_effect(guarded, control));
+}
+
 static void print_table(FILE *f, const Report *r, Set s) {
-  // The set with maximal reconvergence has a column for the change from
-  // Tint's set without it.
-  int change = s == SET_RECONV && !r->compileOnly;
+  const char *extra = extra_header(r, s);
   fprintf(f, "\n%s\n", setTitles[s]);
-  fprintf(f, "%-10s%8s %9s %11s %9s  %-*s%s\n", "kernel", "loop ms", "Unroll ", "DontUnroll ",
-          "WGSL let ", change ? 19 : 0, r->compileOnly ? "" : "conclusion",
-          change ? "change" : "");
+  fprintf(f, "%-9s%8s %9s %11s %9s  %-*s%s\n", "kernel", "loop ms", "Unroll ", "DontUnroll ",
+          "WGSL let ", extra ? 18 : 0, r->compileOnly ? "" : "conclusion", extra ? extra : "");
   for (int k = 0; k < r->kernelCount; k++) {
     const KernelResult *kr = &r->kernels[k];
     const SetResult *sr = &kr->sets[s];
     if (kr->skipped[0]) {
-      fprintf(f, "%-10sskipped: %s\n", kr->kernel->id, kr->skipped);
+      fprintf(f, "%-9sskipped: %s\n", kr->kernel->id, kr->skipped);
     } else if (!kr->done) {
-      fprintf(f, "%-10snot run\n", kr->kernel->id);
+      fprintf(f, "%-9snot run\n", kr->kernel->id);
     } else if (!sr->ran) {
-      fprintf(f, "%-10snot run: %s\n", kr->kernel->id, sr->note);
+      fprintf(f, "%-9snot run: %s\n", kr->kernel->id, sr->note);
     } else {
       char ms[16] = "-", cells[3][24];
       if (!r->compileOnly) format_ms(sr->v[VARIANT_LOOP].time.median, ms, sizeof ms);
       for (int v = VARIANT_UNROLL; v < VARIANT_COUNT; v++) {
         format_cell(r, sr, v, cells[v - 1], sizeof cells[0]);
       }
-      fprintf(f, "%-10s%8s %9s %11s %9s  %-*s%s\n", kr->kernel->id, ms, cells[0], cells[1],
-              cells[2], change ? 19 : 0, r->compileOnly ? "" : outcome_label(sr->outcome),
-              change ? reconvergence_change(kr) : "");
+      fprintf(f, "%-9s%8s %9s %11s %9s  %-*s%s\n", kr->kernel->id, ms, cells[0], cells[1],
+              cells[2], extra ? 18 : 0, r->compileOnly ? "" : outcome_label(sr->outcome),
+              extra ? extra_cell(kr, s) : "");
     }
   }
 }
@@ -214,6 +259,21 @@ static void print_conclusions(FILE *f, const Report *r, Set s) {
     if (!kr->done || !kr->sets[s].ran) continue;
     if (!any++) fprintf(f, "\n");
     print_conclusion(f, kr, s);
+  }
+}
+
+/* Prints, for each kernel, what the guards do. */
+static void print_guards(FILE *f, const Report *r) {
+  if (r->compileOnly) return;
+  int any = 0;
+  for (int k = 0; k < r->kernelCount; k++) {
+    const KernelResult *kr = &r->kernels[k];
+    Measured guarded[VARIANT_COUNT], control[VARIANT_COUNT];
+    if (!kr->done || guard_sets(kr, guarded, control)) continue;
+    char text[600];
+    guard_explain(guard_effect(guarded, control), guarded, control, text, sizeof text);
+    if (!any++) fprintf(f, "\n");
+    print_wrapped(f, kr->kernel->id, text);
   }
 }
 

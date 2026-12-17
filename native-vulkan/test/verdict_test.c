@@ -148,6 +148,43 @@ static void test_bad_output(void) {
   EXPECT(conclude(m) == OUTCOME_ACTED);
 }
 
+static void test_guard_effect(void) {
+  Measured guarded[VARIANT_COUNT], control[VARIANT_COUNT];
+  // Without the guards the driver unrolls the loop, and DontUnroll slows it.
+  // With them it doesn't, and the loop is as slow as with DontUnroll.
+  variants(control, 1, 1, 5, 1);
+  variants(guarded, 6, 6, 6, 1);
+  EXPECT(guard_effect(guarded, control) == GUARDS_STOP_UNROLLING);
+  char text[400];
+  guard_explain(guard_effect(guarded, control), guarded, control, text, sizeof text);
+  EXPECT(strstr(text, "stop the driver from unrolling") != NULL);
+  EXPECT(strstr(text, "takes 6.00x as long. Unroll makes the guarded loop 1.00x") != NULL);
+  EXPECT(strstr(text, "takes 6.00x as long") != NULL);
+
+  // Without the guards only Unroll unrolls the loop.
+  variants(control, 6, 1, 6, 1);
+  variants(guarded, 6, 6, 6, 1);
+  EXPECT(guard_effect(guarded, control) == GUARDS_STOP_HINT);
+
+  variants(control, 1, 1, 5, 1);
+  variants(guarded, 1.2, 1.2, 6, 1);
+  EXPECT(guard_effect(guarded, control) == GUARDS_SAME);
+
+  // The guarded DontUnroll is 7% slower, which is neither a change nor none.
+  variants(guarded, 6, 6, 6.42, 1);
+  variants(control, 6, 6, 6, 1);
+  EXPECT(guard_effect(guarded, control) == GUARDS_UNCLEAR);
+
+  variants(control, 6, 6, 6, 1);
+  variants(guarded, 6, 1, 6, 1);
+  EXPECT(guard_effect(guarded, control) == GUARDS_OTHER);
+
+  variants(control, 1, 1, 5, 1);
+  variants(guarded, 6, 6, 6, 1);
+  guarded[VARIANT_LET].outputOk = 0;
+  EXPECT(guard_effect(guarded, control) == GUARDS_UNCLEAR);
+}
+
 int main(void) {
   test_speed_compare();
   test_acted();
@@ -157,6 +194,7 @@ int main(void) {
   test_no_difference();
   test_unclear();
   test_bad_output();
+  test_guard_effect();
   if (failures) return 1;
   printf("verdict tests passed\n");
   return 0;

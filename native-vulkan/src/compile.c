@@ -11,14 +11,14 @@
 /* Pipeline cache data starts with a 32 byte header that names the device. */
 enum { cacheHeaderSize = 32 };
 
-static VkResult create_pipeline(Gpu *g, const Bindings *b, VkShaderModule shader,
+static VkResult create_pipeline(Gpu *g, VkPipelineLayout layout, VkShaderModule shader,
                                 const char *entry, VkPipelineCreateFlags flags,
                                 VkPipelineCache cache, VkPipeline *pipeline);
 static Statistics read_statistics(Gpu *g, VkPipeline pipeline);
 static Blob cache_data(Gpu *g, VkPipelineCache cache);
 static const Statistic *find(const Statistics *s, const char *name);
 
-Compiled compile(Gpu *g, const Bindings *b, const SpvModule *module) {
+Compiled compile(Gpu *g, VkPipelineLayout layout, const SpvModule *module) {
   Compiled c = {0};
   VkShaderModuleCreateInfo info = {.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
                                    .codeSize = module->count * 4,
@@ -31,14 +31,15 @@ Compiled compile(Gpu *g, const Bindings *b, const SpvModule *module) {
   VkPipelineCache cache;
   CHECK(vkCreatePipelineCache(g->dev, &cacheInfo, NULL, &cache));
   double start = clock_ms();
-  c.result = create_pipeline(g, b, shader, entry, 0, cache, &c.pipeline);
+  c.result = create_pipeline(g, layout, shader, entry, 0, cache, &c.pipeline);
   c.ms = clock_ms() - start;
   if (c.result == VK_SUCCESS) {
     c.cache = cache_data(g, cache);
     VkPipeline captured;
     VkPipelineCreateFlags capture = VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR;
     if (g->hasStatistics &&
-        create_pipeline(g, b, shader, entry, capture, VK_NULL_HANDLE, &captured) == VK_SUCCESS) {
+        create_pipeline(g, layout, shader, entry, capture, VK_NULL_HANDLE, &captured) ==
+            VK_SUCCESS) {
       c.stats = read_statistics(g, captured);
       vkDestroyPipeline(g->dev, captured, NULL);
     }
@@ -93,7 +94,7 @@ uint64_t blob_hash(const Blob *b) {
   return hash;
 }
 
-static VkResult create_pipeline(Gpu *g, const Bindings *b, VkShaderModule shader,
+static VkResult create_pipeline(Gpu *g, VkPipelineLayout layout, VkShaderModule shader,
                                 const char *entry, VkPipelineCreateFlags flags,
                                 VkPipelineCache cache, VkPipeline *pipeline) {
   VkComputePipelineCreateInfo info = {
@@ -103,7 +104,7 @@ static VkResult create_pipeline(Gpu *g, const Bindings *b, VkShaderModule shader
                 .stage = VK_SHADER_STAGE_COMPUTE_BIT,
                 .module = shader,
                 .pName = entry},
-      .layout = b->layout};
+      .layout = layout};
   *pipeline = VK_NULL_HANDLE;
   return vkCreateComputePipelines(g->dev, cache, 1, &info, NULL, pipeline);
 }

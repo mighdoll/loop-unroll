@@ -59,7 +59,7 @@ version with Vulkan 1.1.
 
 - With several GPUs, the program uses the discrete one. `--list` lists them,
   and `--device 1` picks the second.
-- On a slow device, `--no-naga` saves a third of the time by skipping the
+- On a slow device, `--no-naga` saves a fifth of the time by skipping the
   shaders that Firefox would send.
 - `--about` shows what the program does and its license.
 
@@ -68,7 +68,8 @@ version with Vulkan 1.1.
 The rest of this README is for developers. The program has been run on Mesa's
 lavapipe, a Vulkan driver that runs on the CPU, as a Linux arm64 build and as
 the Windows build under Wine. It has compiled every shader on Mesa's RADV
-driver through drm-shim. It hasn't run on a real GPU or on Android yet.
+driver through drm-shim. The Android programs are built, but they haven't run
+on a phone, and the program hasn't run on a real GPU.
 
 ### What it measures
 
@@ -85,9 +86,12 @@ their limits). Each kernel comes in four variants:
 - `WGSL let`, the loops unrolled in WGSL, each copy declaring its index with
   `let`. `array-64` has no such variant.
 
-The variants come in three sets of SPIR-V:
+The variants come in five sets of SPIR-V:
 
-- Tint's, as Chrome generates it
+- Tint's, as Chrome generates it for GPUs that get no control-flow guards
+- Tint's, as Chrome 160 generates it for Arm GPUs, with the control-flow
+  guards that [Control-flow guards](#control-flow-guards) describes
+- the same without the guards, as a control
 - naga's, as Firefox generates it. naga adds a counter to every loop, and on
   Metal and with DXC that and its exit test stop the hint (see the
   [main README](../README.md#findings)).
@@ -96,17 +100,19 @@ The variants come in three sets of SPIR-V:
 
 For each set and kernel, the program compiles the variants, checks that each
 variant's output matches Tint's loop, times them, and concludes what the
-driver did with the hint.
+driver did with the hint. On an Arm GPU, the report shows the set for Arm GPUs
+first. A run takes 37 seconds on lavapipe.
 
 ### The SPIR-V
 
-`spv/<set>/<kernel>-<variant>.spv` holds the 81 modules, and the program embeds
-them. They target Vulkan 1.1 and SPIR-V 1.3, so that old phones can run them.
-`spirv/generate.sh` writes them with the WGSL from `experiments/spirv/wgsl.ts`,
-the hints from `experiments/spirv/hint.py`, and generators set up as Dawn and
-wgpu set them for a Vulkan 1.1 device without optional features. Tint comes
-from the Dawn checkout at `e832cc409215`, and naga from the wgpu checkout at
-`18da915b3c44`.
+`spv/<set>/<kernel>-<variant>.spv` holds the 135 modules, and the program
+embeds them. They target Vulkan 1.1 and SPIR-V 1.3, so that old phones can run
+them. `spirv/generate.sh` writes all but the two sets for Arm GPUs, with the
+WGSL from `experiments/spirv/wgsl.ts`, the hints from
+`experiments/spirv/hint.py`, and generators set up as Dawn and wgpu set them
+for a Vulkan 1.1 device without optional features. Tint comes from the Dawn
+checkout at `e832cc409215`, and naga from the wgpu checkout at `18da915b3c44`.
+`spirv/generate-arm.sh` writes the sets for Arm GPUs.
 
 That is what Chrome sends to such a device. Android phones with Arm GPUs always
 get SPIR-V 1.3 from Chrome, but on a desktop GPU, Chrome sends something
@@ -123,6 +129,68 @@ bounds, so the loops themselves are the same. naga's options differ from those
 in `experiments/spirv/naga-spv` in the SPIR-V version, 1.3 for 1.6, and in the
 bounds clamps. `spirv/tint-spv.cc` and `spirv/naga-spv/src/main.rs` list the
 options and the Dawn and wgpu code that they follow.
+
+### Control-flow guards
+
+Chrome 160 changes every branch condition in a shader that it sends to an Arm
+GPU with Arm's driver. Dawn commit `dc8b9ca86b` combines each `if`, break-if,
+and `switch` condition with a zero that the pipeline passes in, to keep Mali's
+compiler from a bug in its optimization of phi nodes (crbug.com/589368929). A
+loop's exit test is one of these conditions, so `i < 8` becomes
+`(i < 8) != (zero != 0)`, and the compiler can't tell how many times the loop
+runs. Dawn commit `4b9a15b31d` turns the guards on for Qualcomm GPUs too. It's
+in Dawn's main branch, and not in Chrome 160.
+
+The set for Arm GPUs comes from the Tint in Chrome 160.0.8195.60, Dawn at
+`483bcc46f074`. `spirv/tint-arm-spv.cc` sets the options that this Dawn's
+`ShaderModuleVk.cpp` and `PhysicalDeviceVk.cpp` set for an Android phone with
+an Arm GPU and Arm's driver: the guards, SPIR-V 1.3, and Arm's other shader
+workarounds. Dawn passes the zero as a push constant, so the program creates
+those pipelines with 4 bytes of push constants and sets them to 0.
+
+Three of Dawn's options depend on features that a phone may or may not have:
+the Vulkan memory model, `VK_EXT_robustness2`, and float controls. The set takes
+them as on a phone without those features, so that every Arm phone with Vulkan
+1.1 can run it, and the program needs no optional feature for it. None of the
+three changes the counted loops.
+
+The control is the same SPIR-V without the guards, and `generate-arm.sh` checks
+that it differs only in them. The program times the two sets together, taking
+turns, so that their loops' times compare. `spirv/hint.py` is
+`experiments/spirv/hint.py`, changed to find the exit test inside a guard.
+
+#### On RADV
+
+On Mesa's RADV driver for AMD GPUs, through drm-shim, the guards stop the
+unrolling, and `Unroll` doesn't bring it back. With the guards, every kernel's
+loop compiles to the same code with `Unroll`, with `DontUnroll`, and without a
+hint, so the driver keeps the loops. Mesa unrolls a loop for the hint only when
+it knows the loop's trip count, which the guards hide (see
+[experiments/spirv](../experiments/spirv/README.md#unrolling-rules-in-mesa-and-llpc)).
+Without the guards, RADV unrolls every loop by itself, to the same code as the
+version unrolled in WGSL.
+
+These are RADV's instruction and branch counts for RDNA3 (`navi31`), from Mesa
+26.3.2. A branch count of 3 or so means that the loops are gone.
+
+| kernel | guarded loop, any hint | guarded `let` | unguarded loop | unguarded `DontUnroll` |
+| --- | --: | --: | --: | --: |
+| array-8 | 474, 35 | 225, 3 | 213, 3 | 451, 33 |
+| array-16 | 850, 75 | 401, 3 | 387, 3 | 827, 73 |
+| array-32 | 645, 49 | 736, 3 | 723, 3 | 621, 47 |
+| filter-8 | 891, 46 | 519, 4 | 503, 6 | 861, 46 |
+| kuwahara | 1290, 77 | 785, 7 | 765, 9 | 1255, 75 |
+| noise-8 | 151, 5 | 619, 3 | 607, 3 | 133, 4 |
+| array-64 | 1169, 97 | - | 2233, 5 | 1145, 95 |
+
+The guarded loops have about the branches of the unguarded `DontUnroll`
+versions. The guarded array-32 uses 32 KB of scratch memory and array-64 64 KB,
+where the unguarded loops use none and 7.9 KB.
+
+On lavapipe, which also compiles through Mesa, two runs agree. The guards make
+the loops of array-8, array-16, array-32, filter-8, and kuwahara 5 to 9 times
+as slow. `Unroll` makes the guarded loops at most 1.15 times as fast, and
+unrolling in WGSL makes them 4.5 to 8.6 times as fast.
 
 ### Maximal reconvergence
 
@@ -180,6 +248,22 @@ On lavapipe, naga's array, filter, and Kuwahara kernels give "hint didn't
 help". Mesa unrolls naga's loops by itself, and DontUnroll stops it, but it
 keeps naga's counter in every copy, so the version unrolled in WGSL is faster.
 
+The `guards` column of the set for Arm GPUs compares it with its control, by
+what the hints change in each. The first of these rules that applies decides.
+
+1. If an output differs, it's "unclear".
+2. If `DontUnroll` changes the control's loop and not the guarded loop, it's
+   "stop unroll": the driver unrolls the loop by itself only without the
+   guards.
+3. If `Unroll` changes the control's loop and not the guarded loop, it's
+   "stop hint".
+4. If whether a hint changes either loop is unclear, it's "unclear".
+5. If each hint changes both loops or neither, it's "no change".
+6. Otherwise it's "changed".
+
+The sentence for each kernel also gives how much slower the guards make the
+loop, and what `Unroll` and unrolling in WGSL do to the guarded loop.
+
 ### Timing
 
 The timing follows `web/src/Bench.ts`.
@@ -192,6 +276,8 @@ The timing follows `web/src/Bench.ts`.
   passes are submitted together, so that the GPU stays busy. An idle GPU lowers
   its clock speed.
 - The variants of a set take turns for 14 rounds, and the first 2 are dropped.
+  The set for Arm GPUs and its control take turns as one set, so that their
+  loops' times compare.
 - Each pass waits for the one before, and each dispatch for the one before, as
   WebGPU orders dispatches that write the same buffer.
 - Without timestamps, or with `--wall-clock`, each pass is submitted alone and
@@ -232,7 +318,9 @@ compiles the program in C11 with Vulkan loaded at run time.
 
 The Android build needs the [Android NDK](https://developer.android.com/ndk/downloads)
 in `$ANDROID_NDK_HOME`, with Vulkan headers of version 1.2.131 or later, as in
-any recent release. It runs on the host, without Docker.
+any recent release. It runs on the host, without Docker. It has been built with
+NDK r30, which Homebrew's `android-ndk` puts in
+`/opt/homebrew/share/android-ndk`.
 
 `dist` packs whichever binaries are in `build/` with this README, the GPL, and
 `source.tar.gz`. The archive holds the source of the program and of the
@@ -249,6 +337,25 @@ and then:
 
 ```sh
 spirv/generate.sh <dawn checkout> <deps dir> <tint build dir> <wgpu checkout> \
+  <dir with spirv-val and spirv-dis>
+```
+
+The sets for Arm GPUs need Chrome 160's Dawn, which is a branch commit on
+dawn.googlesource.com, and its dependencies. `generate-arm.sh` builds that
+Dawn's Tint in `<build dir>`.
+
+```sh
+git init dawn && cd dawn
+git fetch --depth 1 https://dawn.googlesource.com/dawn 483bcc46f0740c10c5285ed68e0ddcab7b899f5d
+git checkout FETCH_HEAD
+```
+
+Fetch abseil, SPIRV-Headers, and SPIRV-Tools at the revisions in its `DEPS`
+into `<deps dir>/abseil/src`, `<deps dir>/spirv-headers/src`, and
+`<deps dir>/spirv-tools/src`, and then:
+
+```sh
+spirv/generate-arm.sh <dawn checkout> <deps dir> <build dir> \
   <dir with spirv-val and spirv-dis>
 ```
 
@@ -272,9 +379,11 @@ docker run --rm --platform linux/amd64 -v "$PWD/build":/b -w /b \
 
 On RADV it gives the results of experiments/spirv. Tint's `Unroll` and `let`
 variants compile to the same code as its loop, and `DontUnroll` to different
-code. For array-64 with naga's SPIR-V, only `Unroll` changes the code. With
+code. For array-64 with naga's SPIR-V, only `Unroll` changes the code. The
+results for the sets for Arm GPUs are in [On RADV](#on-radv). With
 `MESA_SPIRV_DUMP_PATH` set to a directory, Mesa writes each module that it
-receives there. All 81 match the embedded files byte for byte, with their hints.
+receives there. All 135 match the embedded files byte for byte, with their
+hints.
 
 macOS would need MoltenVK. The program enables `VK_KHR_portability_enumeration`
 for it, but it hasn't been built or run there.
@@ -289,7 +398,11 @@ for it, but it hasn't been built or run there.
   kernels and makes their inputs.
 - `src/vk.c` loads Vulkan, `src/platform.c` holds what differs between
   operating systems, and `src/spirv.c` reads SPIR-V.
-- `embed.sh` turns `spv/` into C, and `spirv/` writes `spv/`.
+- `embed.sh` turns `spv/` into C.
+- `spirv/generate.sh` and `spirv/generate-arm.sh` write `spv/`, with the
+  generators `spirv/tint-spv.cc`, `spirv/tint-arm-spv.cc`, and
+  `spirv/naga-spv/`. `spirv/hint.py` sets the hints in the sets for Arm GPUs,
+  and `spirv/guards.py` checks the guards.
 - `docker/` has the images for the Linux, Windows, and test builds.
 
 ### License

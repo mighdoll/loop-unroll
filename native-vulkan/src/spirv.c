@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { opEntryPoint = 15, opLoopMerge = 246 };
+enum { opEntryPoint = 15, opVariable = 59, opLoopMerge = 246 };
+enum { storagePushConstant = 9 };
 enum { controlUnroll = 1, controlDontUnroll = 2 };
 
 /* Instructions start after the 5 word header. Each one's first word holds
@@ -29,6 +30,13 @@ LoopControls spirv_loop_controls(const uint32_t *words, size_t count) {
     else c.other++;
   }
   return c;
+}
+
+int spirv_has_push_constants(const uint32_t *words, size_t count) {
+  FOR_EACH_INSTRUCTION(i, words, count) {
+    if ((words[i] & 0xffff) == opVariable && words[i + 3] == storagePushConstant) return 1;
+  }
+  return 0;
 }
 
 const SpvModule *spirv_module(const char *set, const char *kernel, const char *variant) {

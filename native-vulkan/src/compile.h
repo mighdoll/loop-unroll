@@ -42,7 +42,7 @@ typedef struct {
  * for timing. With VK_KHR_pipeline_executable_properties it compiles the
  * module again with VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR, which
  * browsers don't set, to read the statistics. */
-Compiled compile(Gpu *g, const Bindings *b, const SpvModule *module);
+Compiled compile(Gpu *g, VkPipelineLayout layout, const SpvModule *module);
 void compiled_free(Gpu *g, Compiled *c);
 
 /* Marks the loop's statistics that can't show a difference in code: those

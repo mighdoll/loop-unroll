@@ -52,8 +52,35 @@ Speed speed_compare(Timing loop, Timing variant);
 /* @param m the loop, Unroll, DontUnroll, and `let` variants, by Variant */
 Outcome conclude(const Measured m[VARIANT_COUNT]);
 
+/* What Dawn's control-flow guards do to a kernel's conclusion, from the
+ * guarded set and its control without guards. */
+typedef enum {
+  GUARDS_UNCLEAR,
+  GUARDS_SAME,
+  GUARDS_STOP_UNROLLING,
+  GUARDS_STOP_HINT,
+  GUARDS_OTHER
+} GuardEffect;
+
+/* @return GUARDS_STOP_UNROLLING if DontUnroll changes the control's loop and
+ * not the guarded loop, so that the driver unrolls only the control by
+ * itself, GUARDS_STOP_HINT if Unroll changes only the control's loop,
+ * GUARDS_SAME if each hint changes both loops or neither, GUARDS_UNCLEAR if
+ * an output differs or a change is unclear, and GUARDS_OTHER otherwise
+ * @param guarded the guarded set's variants, by Variant
+ * @param control its control's */
+GuardEffect guard_effect(const Measured guarded[VARIANT_COUNT],
+                         const Measured control[VARIANT_COUNT]);
+
 /* @return a few words for the results table */
 const char *outcome_label(Outcome outcome);
+
+/* @return a few words for the guards column */
+const char *guard_label(GuardEffect effect);
+
+/* Writes a sentence or two on what the guards do, with the numbers. */
+void guard_explain(GuardEffect effect, const Measured guarded[VARIANT_COUNT],
+                   const Measured control[VARIANT_COUNT], char *out, size_t size);
 
 /* Writes a sentence or two that give the conclusion and the numbers that
  * decided it. */

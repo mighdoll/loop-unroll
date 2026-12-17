@@ -232,6 +232,10 @@ Bindings gpu_bind(Gpu *g, const Kernel *k) {
       .setLayoutCount = 1,
       .pSetLayouts = &b.setLayout};
   CHECK(vkCreatePipelineLayout(g->dev, &layoutInfo, NULL, &b.layout));
+  VkPushConstantRange zero = {.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT, .size = 4};
+  layoutInfo.pushConstantRangeCount = 1;
+  layoutInfo.pPushConstantRanges = &zero;
+  CHECK(vkCreatePipelineLayout(g->dev, &layoutInfo, NULL, &b.pushLayout));
   VkDescriptorPoolCreateInfo poolInfo = {
       .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
       .maxSets = 1,
@@ -268,6 +272,7 @@ Bindings gpu_bind(Gpu *g, const Kernel *k) {
 void gpu_unbind(Gpu *g, Bindings *b) {
   vkDestroyDescriptorPool(g->dev, b->pool, NULL);
   vkDestroyPipelineLayout(g->dev, b->layout, NULL);
+  vkDestroyPipelineLayout(g->dev, b->pushLayout, NULL);
   vkDestroyDescriptorSetLayout(g->dev, b->setLayout, NULL);
 }
 

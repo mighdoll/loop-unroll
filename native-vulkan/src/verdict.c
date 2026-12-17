@@ -8,6 +8,9 @@ typedef enum { CHANGE_NO, CHANGE_YES, CHANGE_UNKNOWN } Change;
 
 static const char *const variantNames[] = {"the loop", "Unroll", "DontUnroll", "WGSL let"};
 
+static double speedup(const Measured m[], Variant v);
+static void let_clause(const Measured m[], char *out, size_t size);
+
 Speed speed_compare(Timing loop, Timing variant) {
   double ratio = loop.median / variant.median;
   if (ratio >= 1.10 && variant.p90 < loop.p10) return SPEED_FASTER;
@@ -57,6 +60,82 @@ Outcome conclude(const Measured m[VARIANT_COUNT]) {
   if (dontUnroll == CHANGE_YES) return OUTCOME_ALREADY_UNROLLS;
   if (dontUnroll == CHANGE_NO) return OUTCOME_NO_DIFFERENCE;
   return OUTCOME_UNCLEAR;
+}
+
+GuardEffect guard_effect(const Measured guarded[VARIANT_COUNT],
+                         const Measured control[VARIANT_COUNT]) {
+  for (int v = 0; v < VARIANT_COUNT; v++) {
+    if (guarded[v].present && !guarded[v].outputOk) return GUARDS_UNCLEAR;
+    if (control[v].present && !control[v].outputOk) return GUARDS_UNCLEAR;
+  }
+  // DontUnroll changes a loop that the driver unrolls by itself, and Unroll
+  // one that it unrolls only when asked.
+  Change guardedDont = changed(&guarded[VARIANT_LOOP], &guarded[VARIANT_DONT_UNROLL]);
+  Change controlDont = changed(&control[VARIANT_LOOP], &control[VARIANT_DONT_UNROLL]);
+  Change guardedUnroll = changed(&guarded[VARIANT_LOOP], &guarded[VARIANT_UNROLL]);
+  Change controlUnroll = changed(&control[VARIANT_LOOP], &control[VARIANT_UNROLL]);
+  if (controlDont == CHANGE_YES && guardedDont == CHANGE_NO) return GUARDS_STOP_UNROLLING;
+  if (controlUnroll == CHANGE_YES && guardedUnroll == CHANGE_NO) return GUARDS_STOP_HINT;
+  Change all[] = {guardedDont, controlDont, guardedUnroll, controlUnroll};
+  for (int i = 0; i < 4; i++) {
+    if (all[i] == CHANGE_UNKNOWN) return GUARDS_UNCLEAR;
+  }
+  if (guardedDont == controlDont && guardedUnroll == controlUnroll) return GUARDS_SAME;
+  return GUARDS_OTHER;
+}
+
+const char *guard_label(GuardEffect effect) {
+  switch (effect) {
+    case GUARDS_SAME:
+      return "no change";
+    case GUARDS_STOP_UNROLLING:
+      return "stop unroll";
+    case GUARDS_STOP_HINT:
+      return "stop hint";
+    case GUARDS_OTHER:
+      return "changed";
+    default:
+      return "unclear";
+  }
+}
+
+void guard_explain(GuardEffect effect, const Measured guarded[VARIANT_COUNT],
+                   const Measured control[VARIANT_COUNT], char *out, size_t size) {
+  double slowdown = guarded[VARIANT_LOOP].time.median / control[VARIANT_LOOP].time.median;
+  char numbers[240];
+  snprintf(numbers, sizeof numbers,
+           "With the guards the loop takes %.2fx as long. Unroll makes the guarded loop "
+           "%.2fx as fast",
+           slowdown, speedup(guarded, VARIANT_UNROLL));
+  let_clause(guarded, numbers, sizeof numbers);
+  switch (effect) {
+    case GUARDS_STOP_UNROLLING:
+      snprintf(out, size,
+               "The guards stop the driver from unrolling this loop by itself. Without them "
+               "DontUnroll changes the loop (%.2fx), and with them it doesn't (%.2fx). %s.",
+               speedup(control, VARIANT_DONT_UNROLL), speedup(guarded, VARIANT_DONT_UNROLL),
+               numbers);
+      break;
+    case GUARDS_STOP_HINT:
+      snprintf(out, size,
+               "The guards stop the hint from working. Without them Unroll changes the loop "
+               "(%.2fx), and with them it doesn't. %s.",
+               speedup(control, VARIANT_UNROLL), numbers);
+      break;
+    case GUARDS_SAME:
+      snprintf(out, size, "The guards don't change what the hints do. %s.", numbers);
+      break;
+    case GUARDS_OTHER:
+      snprintf(out, size,
+               "The guards change what the hints do. Without them DontUnroll makes the loop "
+               "%.2fx as fast and Unroll %.2fx. %s.",
+               speedup(control, VARIANT_DONT_UNROLL), speedup(control, VARIANT_UNROLL),
+               numbers);
+      break;
+    default:
+      snprintf(out, size, "Whether the guards change what the hints do is unclear. %s.",
+               numbers);
+  }
 }
 
 const char *outcome_label(Outcome outcome) {

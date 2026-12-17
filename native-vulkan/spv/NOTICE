@@ -1,4 +1,4 @@
-The kuwahara-*.spv files in tint/, tint-reconv/, and naga/ are compiled from
+The kuwahara-*.spv files in each directory here are compiled from
 web/src/Kuwahara.ts, a WGSL port of Blender's anisotropic Kuwahara filter
 (compositor_kuwahara_anisotropic.glsl at commit 34c1fdf851cf), changed in 2026
 to run as a benchmark. Binary SPIR-V can't hold the notice, so it is here.

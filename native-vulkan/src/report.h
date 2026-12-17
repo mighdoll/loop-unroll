@@ -13,8 +13,9 @@
 #include "spirv.h"
 #include "verdict.h"
 
-/* The sets of modules, in the order they run. */
-typedef enum { SET_TINT, SET_RECONV, SET_NAGA, SET_COUNT } Set;
+/* The sets of modules. report_order() gives the order they run and appear
+ * in. */
+typedef enum { SET_TINT, SET_ARM, SET_ARM_NOGUARD, SET_RECONV, SET_NAGA, SET_COUNT } Set;
 
 /* the directories under spv/ */
 extern const char *const setDirs[SET_COUNT];
@@ -74,6 +75,10 @@ typedef struct {
   /* the reason the run stopped early, or empty */
   char stopped[600];
 } Report;
+
+/* Writes the order of the sets: on an Arm GPU, the set that Chrome sends to
+ * Arm GPUs first. */
+void report_order(const Gpu *g, Set order[SET_COUNT]);
 
 /* Fills `m` from a set's results, for conclude() and outcome_explain(). */
 void set_measured(const SetResult *s, Measured m[VARIANT_COUNT]);

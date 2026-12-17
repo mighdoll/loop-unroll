@@ -34,6 +34,9 @@ typedef struct {
 typedef struct {
   VkDescriptorSetLayout setLayout;
   VkPipelineLayout layout;
+  /* `layout` with 4 bytes of push constants, for the zero that Dawn's
+   * control-flow guards test */
+  VkPipelineLayout pushLayout;
   VkDescriptorPool pool;
   VkDescriptorSet set;
 } Bindings;

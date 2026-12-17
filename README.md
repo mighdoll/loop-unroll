@@ -34,6 +34,9 @@ Tint is the shader compiler in Chrome, and naga is the one in Firefox.
 - On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
   in WGSL, or nearly the same, so unrolling should make no difference there.
 - A WGSL hint would need changes in naga before it could work on Metal or DXC.
+- A hint passed to the driver is unlikely to work in Chrome on Android. Chrome
+  guards every branch there, which hides a loop's length. In a test on Mesa, the
+  same guards stopped the driver from unrolling, with or without a hint.
 
 So unrolling in source is the more dependable choice. It works today in every
 browser, and it helps a lot where the compiler doesn't unroll by itself. Where
@@ -101,7 +104,8 @@ These are speedups from the same page on other devices.
 Chrome for Android makes loops hard to unroll on Arm GPUs, and soon on Qualcomm
 GPUs. To avoid a driver bug, it combines each branch condition, including a
 loop's exit test, with a value that the compiler can't predict. That probably
-explains the Pixel's slow loops.
+explains the Pixel's slow loops. [native-vulkan](native-vulkan/README.md#control-flow-guards)
+has a test of these guards on Mesa.
 
 Details are in [web/results](web/results/README.md).
 
