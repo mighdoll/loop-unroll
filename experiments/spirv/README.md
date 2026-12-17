@@ -260,29 +260,36 @@ memory.
 
 ### Longer loops
 
-`array-64` and `array-256` are array-32 with 64 and 256 iterations, as loops
-only, to find where each compiler stops unrolling by itself. Each cell gives
-the counted loops left, of 2, in the loop, `Unroll`, and `DontUnroll`
-versions.
+Mesa unrolls every loop above by itself, so those results can't show whether it
+obeys `Unroll` or just doesn't need it. This test uses loops that are long
+enough for a compiler to stop unrolling them by itself. `array-64` and
+`array-256` are array-32 with 64 and 256 iterations. Each has two counted loops.
 
-| target | array-64 Tint | array-64 naga | array-256 Tint | array-256 naga |
-| --- | --- | --- | --- | --- |
-| LLPC RDNA3 | 0 / 0 / 2 | 1 / 2 / 2 | 0 / 0 / 2 | 2 / 2 / 2 |
-| LLPC RDNA4 | 0 / 0 / 2 | 1 / 2 / 2 | 0 / 0 / 2 | 2 / 2 / 2 |
-| RADV GCN 4 | 0 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / - / 2 |
-| RADV RDNA2 | 0 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / - / 2 |
-| RADV RDNA3 | 0 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / - / 2 |
-| RADV RDNA4 | 0 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / - / 2 |
-| ANV Gen9 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 |
-| ANV Xe-LP | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 |
-| ANV Xe-HPG | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 |
-| ANV Xe2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 | 2 / 0 / 2 |
+| Compiler | Iterations | Tint's loops | naga's loops |
+| --- | --- | --- | --- |
+| Mesa, Intel (ANV) | 64 | unrolled only with `Unroll` | unrolled only with `Unroll` |
+| Mesa, Intel (ANV) | 256 | unrolled only with `Unroll` | unrolled only with `Unroll` |
+| Mesa, AMD (RADV) | 64 | unrolled without a hint | unrolled only with `Unroll` |
+| Mesa, AMD (RADV) | 256 | unrolled only with `Unroll` | rolled without a hint, and the compile with `Unroll` didn't finish |
+| AMD's LLPC | 64 | unrolled without a hint | one of two unrolled without a hint, and neither with `Unroll` |
+| AMD's LLPC | 256 | unrolled without a hint | never unrolled |
 
-A dash is a compile that didn't finish. On naga's array-256 with `Unroll`,
-RADV was killed by signal 9 after about 25 seconds, presumably for lack of
-memory, with 7.5 GB free in the container. Unrolled at these sizes, every
-compiler spills or uses scratch memory (`results/` has the numbers), so
-these rows show the limits and not good code.
+Every GPU with the same compiler gave the same result. `DontUnroll` kept both
+loops in every case.
+
+- Mesa obeys the hint. It matters only for loops past Mesa's own limits, which
+  are 32 iterations, or 128 for Tint's loops on AMD. The next section explains
+  them.
+- The hint can make things worse. With naga's loops, it made LLPC unroll less.
+  RADV's compile of naga's `array-256` with `Unroll` was killed by signal 9 after
+  about 25 seconds, presumably for lack of memory, with 7.5 GB free in the
+  container.
+- This doesn't show that unrolling such long loops makes them faster. The
+  unrolled code needs more registers than the GPU has, so every compiler moves
+  some values to slower memory.
+
+`results/summary.md` has the number of loops left for each GPU, and the other
+files in `results/` have the instruction counts and memory use.
 
 ## Unrolling rules in Mesa and LLPC
 
