@@ -34,9 +34,10 @@ Tint is the shader compiler in Chrome, and naga is the one in Firefox.
 - On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
   in WGSL, or nearly the same, so unrolling should make no difference there.
 - A WGSL hint would need changes in naga before it could work on Metal or DXC.
-- A hint passed to the driver is unlikely to work in Chrome on Android. Chrome
-  guards every branch there, which hides a loop's length. In a test on Mesa, the
-  same guards stopped the driver from unrolling, with or without a hint.
+- A hint passed to the driver is unlikely to work in Chrome on phones with Arm
+  GPUs, and soon on phones with Qualcomm GPUs. Chrome guards every branch there,
+  which hides a loop's length. In a test on Mesa, the same guards stopped the
+  driver from unrolling, with or without a hint.
 
 So unrolling in source is the more dependable choice. It works today in every
 browser, and it helps a lot where the compiler doesn't unroll by itself. Where
