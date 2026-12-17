@@ -19,14 +19,18 @@ The answer depends on the compiler that each platform uses.
 | Platform and compiler | Unrolls by itself? | Respects a hint? |
 | --- | --- | --- |
 | Apple, Metal | only small loops | yes in Tint's code, no in naga's |
+| Android, Arm's driver | no, on the one phone tested | not tested |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
 | AMD's LLPC | yes, but usually with worse code than unrolling in WGSL | reads it, but it has nothing to add |
 
 Tint is the shader compiler in Chrome, and naga is the one in Firefox.
 
-- On an M5 Max, unrolling in WGSL makes Blender's shader 11x faster in Chrome,
-  Firefox, and Safari.
+- Unrolling in WGSL makes Blender's shader 11x faster on an M5 Max, in Chrome,
+  Firefox, and Safari. It's 14x faster on an iPhone 14 Pro Max and 8x faster on
+  an Android phone with an Arm GPU.
+- On the phones, unrolling loops of up to 16 iterations helps a lot, but
+  unrolling 32 iterations gains little.
 - On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
   in WGSL, or nearly the same, so unrolling should make no difference there.
 - A WGSL hint would need changes in naga before it could work on Metal or DXC.
@@ -36,8 +40,8 @@ browser, and it helps a lot where the compiler doesn't unroll by itself. Where
 the compiler does, it rarely costs anything. The exception we saw is the noise
 shader with LLPC, where unrolling in WGSL gives 30% more instructions.
 
-All timings are from one M5 Max on macOS 27.2.1. The results for Windows, Linux,
-and older Apple GPUs come from compiled code, so [timings from other
+The timings are from Apple devices and one Android phone. The results for
+Windows, Linux, and older Macs come from compiled code, so [timings from other
 hardware](#testing-other-hardware) would be useful.
 
 ## Results
@@ -79,6 +83,22 @@ is a simpler shader of the same kind, written for this test. Both have 8
 iteration loops with a larger body than the small arrays shader, and unrolling
 helps them in every browser. The noise shader has no arrays, and unrolling
 hardly matters there.
+
+### Phones and tablets
+
+These are speedups from the same page on other devices.
+
+| Shader                      | Arm phone, Chrome | iPhone 14 Pro Max | iPad Pro M4, Safari |
+| --------------------------- | ----------------- | ----------------- | ------------------- |
+| small arrays, 4 iterations  | 27.8x             | 2.2x              | 1.7x                |
+| small arrays, 8 iterations  | 54.2x             | 2.3x              | 1.6x                |
+| small arrays, 16 iterations | 18.5x             | 16.2x             | 4.7x                |
+| small arrays, 32 iterations | 1.0x              | 1.3x              | 3.6x                |
+| image filter, 8 iterations  | 17.8x             | 11.3x             | 8.9x                |
+| Blender's Kuwahara filter   | 7.9x              | 14.3x             | 13.0x               |
+| noise without arrays, 8     | 1.1x              | 1.2x              | 1.2x                |
+
+Details are in [web/results](web/results/README.md).
 
 ### A hint in generated Metal code
 
@@ -223,8 +243,9 @@ README](experiments/kuwahara/README.md).
 
 ## Not covered
 
-- NVIDIA, Qualcomm, and Arm GPUs. The post saw a 2x gain from unrolling on an
-  NVIDIA GPU.
+- NVIDIA and Qualcomm GPUs. The post saw a 2x gain from unrolling on an NVIDIA
+  GPU.
+- Whether Android drivers act on a hint.
 - What Windows drivers do with the loops that DXC leaves in place.
 - FXC, the older HLSL compiler.
 

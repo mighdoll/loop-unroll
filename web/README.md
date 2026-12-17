@@ -68,5 +68,4 @@ Each pass is sized to take about 10 ms, and the three versions of a shader take
 turns. The passes are queued together, because an idle GPU lowers its clock
 speed. Without GPU timestamps, the page uses longer passes and the wall clock.
 
-The page has been run in Chrome, Firefox, and Safari on an M5 Max, and in Chrome
-with a software Vulkan renderer (SwiftShader).
+[results/](results/README.md) has the results from each device so far.
