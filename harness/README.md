@@ -104,6 +104,7 @@ out with blits.
 | `threadgroup`     | replaces the top-level `threadgroup`                           |
 | `mathMode`        | `fast` (Metal's default), `relaxed`, or `safe`                 |
 | `languageVersion` | MSL version, such as `"3.2"`                                   |
+| `argumentBuffer`  | resources that the kernel takes through an argument buffer     |
 
 Tint and naga compile the same WGSL to different entry points and binding
 indices, and naga adds a struct of buffer sizes. A variant describes those
@@ -115,6 +116,24 @@ differences, as in `examples/selftest/textures.json`:
   "source": "renamed.metal",
   "bindings": { "src": 3, "dst": 5, "acc": 1, "gain": 2 },
   "constants": [{ "buffer": "u32", "values": [60, 45], "binding": 4 }]
+}
+```
+
+WebKit compiles a bind group to one argument buffer, a struct whose members
+have `[[id(n)]]` attributes. `argumentBuffer` describes it: the buffer index
+of the struct, the member id of each resource, and the member id that holds a
+buffer's length in bytes. The harness fills the argument buffer with an
+`MTLArgumentEncoder`, and doesn't bind those resources directly.
+
+```json
+{
+  "name": "arguments",
+  "source": "arguments.metal",
+  "argumentBuffer": {
+    "binding": 0,
+    "resources": { "src": 0, "dst": 1, "acc": 2, "gain": 3 },
+    "lengths": { "gain": 4 }
+  }
 }
 ```
 
@@ -223,5 +242,6 @@ code is the hashed code. `--code-dir` saves the code for a disassembler.
   and hashes are identical to the probe's.
 - `examples/selftest/textures.json` uses rgba16Float and rgba32Float textures
   for reading, writing, and both. It also binds one variant at other indices
-  with an extra constant buffer, and includes a variant with one wrong pixel,
-  which the harness reports as a mismatch.
+  with an extra constant buffer, and one through an argument buffer. It
+  includes a variant with one wrong pixel, which the harness reports as a
+  mismatch.

@@ -17,6 +17,11 @@
       "constants": [{ "buffer": "u32", "values": [60, 45], "binding": 4 }]
     },
     { "name": "wrong", "source": "wrong.metal" },
+    {
+      "name": "arguments",
+      "source": "arguments.metal",
+      "argumentBuffer": { "binding": 0, "resources": { "src": 0, "dst": 1, "acc": 2, "gain": 3 }, "lengths": { "gain": 4 } }
+    },
     { "name": "safe math", "source": "ref.metal", "mathMode": "safe", "languageVersion": "3.2" }
   ]
 }

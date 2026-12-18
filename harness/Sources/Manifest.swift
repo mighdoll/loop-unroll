@@ -65,6 +65,19 @@ struct Variant: Decodable {
   var threadgroup: [Int]?
   var mathMode: String?
   var languageVersion: String?
+  var argumentBuffer: ArgumentBuffer?
+}
+
+/// A buffer that points to resources. A kernel takes it as one struct, with a
+/// member for each `[[id(n)]]`, as in the MSL that WebKit generates.
+struct ArgumentBuffer: Decodable {
+  /// buffer index of the argument buffer
+  var binding: Int
+  /// member id by resource name. The variant doesn't bind these resources
+  /// directly.
+  var resources: [String: Int]
+  /// id of the member that holds a buffer's length in bytes, by resource name
+  var lengths: [String: Int]?
 }
 
 /// Element type of a buffer, and of a texture's channels.
@@ -163,6 +176,7 @@ extension Manifest {
       for key in (v.bindings ?? [:]).keys where !names.contains(key) {
         throw HarnessError("variant \(v.name): no resource named \(key)")
       }
+      if let ab = v.argumentBuffer { try validate(ab, v.name) }
       for (i, c) in (v.constants ?? []).enumerated() {
         let label = "variant \(v.name) constants[\(i)]"
         try c.validate(label)
@@ -170,6 +184,18 @@ extension Manifest {
           throw HarnessError("\(label): needs buffer and binding, and can't be an output")
         }
       }
+    }
+  }
+}
+
+extension Manifest {
+  private func validate(_ ab: ArgumentBuffer, _ variant: String) throws {
+    let buffers = Set(resources.filter { $0.buffer != nil }.map { $0.name! })
+    for key in ab.resources.keys where !resources.contains(where: { $0.name == key }) {
+      throw HarnessError("variant \(variant) argumentBuffer: no resource named \(key)")
+    }
+    for key in (ab.lengths ?? [:]).keys where !buffers.contains(key) || ab.resources[key] == nil {
+      throw HarnessError("variant \(variant) argumentBuffer: lengths.\(key) isn't a buffer in resources")
     }
   }
 }

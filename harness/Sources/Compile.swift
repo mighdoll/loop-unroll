@@ -6,6 +6,7 @@ import Metal
 /// runs.
 struct Compiled {
   var pipeline: MTLComputePipelineState
+  var function: MTLFunction
   var entry: String
   var code: [UInt8]
   /// milliseconds to compile MSL to AIR. nil for a .metallib, and for MSL
@@ -66,8 +67,9 @@ func compile(_ v: Variant, _ device: MTLDevice, source: String?) throws -> Compi
   }
 
   let entry = try entryPoint(v, lib)
+  let function = lib.makeFunction(name: entry)!
   let pd = MTLComputePipelineDescriptor()
-  pd.computeFunction = lib.makeFunction(name: entry)
+  pd.computeFunction = function
   let archive = try device.makeBinaryArchive(descriptor: MTLBinaryArchiveDescriptor())
   let t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
   try archive.addComputePipelineFunctions(descriptor: pd)
@@ -76,7 +78,7 @@ func compile(_ v: Variant, _ device: MTLDevice, source: String?) throws -> Compi
   let code = try nativeCode(serialize(archive))
   pd.binaryArchives = [archive]
   let pipeline = try device.makeComputePipelineState(descriptor: pd, options: .failOnBinaryArchiveMiss, reflection: nil)
-  return Compiled(pipeline: pipeline, entry: entry, code: code, frontMs: frontMs, backMs: backMs)
+  return Compiled(pipeline: pipeline, function: function, entry: entry, code: code, frontMs: frontMs, backMs: backMs)
 }
 
 func msSince(_ t0: UInt64) -> Double {

@@ -15,11 +15,14 @@ struct Runnable {
   var constants: [GpuResource]
   var buffers: [Int: MTLBuffer] = [:]
   var textures: [Int: MTLTexture] = [:]
+  /// resources that the kernel reaches through its argument buffer
+  var indirect: [GpuResource] = []
 }
 
 /// @return the variant bound to the shared resources and its own constants.
 /// A shared resource is bound at the index the variant's `bindings` give it,
-/// or else at the resource's own `binding`.
+/// or else at the resource's own `binding`. A resource in the variant's
+/// `argumentBuffer` goes there instead.
 func bind(_ v: Variant, _ c: Compiled, _ m: Manifest, _ shared: [GpuResource], _ device: MTLDevice) throws -> Runnable {
   let tg = size(v.threadgroup ?? m.threadgroup)
   guard tg.width * tg.height * tg.depth <= c.pipeline.maxTotalThreadsPerThreadgroup else {
@@ -36,7 +39,7 @@ func bind(_ v: Variant, _ c: Compiled, _ m: Manifest, _ shared: [GpuResource], _
       r.buffers[index] = res.buffer!
     }
   }
-  for res in shared {
+  for res in shared where v.argumentBuffer?.resources[res.spec.name!] == nil {
     let name = res.spec.name!
     let override: Int?? = v.bindings?[name] // .some(nil) when the manifest says null
     guard override != nil || res.spec.binding != nil else {
@@ -45,7 +48,31 @@ func bind(_ v: Variant, _ c: Compiled, _ m: Manifest, _ shared: [GpuResource], _
     if let index = override ?? res.spec.binding { try place(res, index) }
   }
   for res in r.constants { try place(res, res.spec.binding!) }
+  if let ab = v.argumentBuffer {
+    guard r.buffers[ab.binding] == nil else { throw HarnessError("variant \(v.name): two buffers at \(ab.binding)") }
+    r.indirect = shared.filter { ab.resources[$0.spec.name!] != nil }
+    r.buffers[ab.binding] = try argumentBuffer(ab, c.function, r.indirect, device)
+  }
   return r
+}
+
+/// @return a buffer that points to `resources`, laid out for the argument of
+/// `function` at the buffer index `ab.binding`
+private func argumentBuffer(
+  _ ab: ArgumentBuffer, _ function: MTLFunction, _ resources: [GpuResource], _ device: MTLDevice
+) throws -> MTLBuffer {
+  let encoder = function.makeArgumentEncoder(bufferIndex: ab.binding)
+  guard let buffer = device.makeBuffer(length: encoder.encodedLength, options: .storageModeShared) else {
+    throw HarnessError("can't allocate an argument buffer of \(encoder.encodedLength) bytes")
+  }
+  encoder.setArgumentBuffer(buffer, offset: 0)
+  for res in resources {
+    let name = res.spec.name!, id = ab.resources[name]!
+    if let t = res.texture { encoder.setTexture(t, index: id) } else { encoder.setBuffer(res.buffer!, offset: 0, index: id) }
+    guard let lengthId = ab.lengths?[name] else { continue }
+    encoder.constantData(at: lengthId).storeBytes(of: UInt32(res.initial.count), as: UInt32.self)
+  }
+  return buffer
 }
 
 func encode(_ r: Runnable, _ m: Manifest, _ cb: MTLCommandBuffer) {
@@ -53,6 +80,11 @@ func encode(_ r: Runnable, _ m: Manifest, _ cb: MTLCommandBuffer) {
   e.setComputePipelineState(r.compiled.pipeline)
   for (i, b) in r.buffers { e.setBuffer(b, offset: 0, index: i) }
   for (i, t) in r.textures { e.setTexture(t, index: i) }
+  // Metal can't see which resources an argument buffer points to.
+  for res in r.indirect {
+    let isReadOnly = res.texture != nil && (res.spec.access ?? "read") == "read"
+    e.useResource(res.texture ?? res.buffer!, usage: isReadOnly ? .read : [.read, .write])
+  }
   if m.groups != nil {
     e.dispatchThreadgroups(m.grid, threadsPerThreadgroup: r.threadgroup)
   } else {
