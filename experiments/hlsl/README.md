@@ -50,7 +50,9 @@ after DXIL generation, before `instcombine` and `reassociate` (from
 
 This shows what reaches the driver. The driver compiles DXIL to GPU code, and
 it may unroll a loop that DXC left rolled, or keep an array in registers.
-Nothing here measures speed.
+Nothing here measures speed. On one laptop with an NVIDIA GPU, the test page's
+timings suggest that the driver unrolls Tint's loops and not naga's (see
+[web/results](../../web/results/README.md#chrome-and-firefox-on-windows)).
 
 ## Results
 
@@ -324,8 +326,8 @@ back edges in the control flow graph.
 
 - This is compiler output, not speed. The driver compiles DXIL to GPU code,
   and may unroll loops or move arrays to registers by itself. Comparing the
-  test page in Chrome and Firefox on a Windows GPU would show what the driver
-  does with each.
+  test page in Chrome and Firefox on a Windows GPU shows what the driver does
+  with each. So far that has been done on one NVIDIA GPU.
 - The HLSL wasn't compared with what Chrome and Firefox produce, which would
   need Windows. It comes from the generators' source at the commits above,
   with options copied from the browsers' source. A browser release may run

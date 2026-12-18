@@ -21,6 +21,7 @@ The answer depends on the compiler that each platform uses.
 | Apple, Metal | only small loops | yes in Tint's code, no in naga's |
 | Android, Arm's driver | not in Chrome, on the one phone tested | not tested, but unlikely in Chrome |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
+| Windows, NVIDIA's driver | in Chrome but not in Firefox, on the one laptop tested | not tested |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
 | AMD's LLPC | yes, but usually with worse code than unrolling in WGSL | reads it, but it has nothing to add |
 
@@ -31,9 +32,14 @@ Tint is the shader compiler in Chrome, and naga is the one in Firefox.
   a Pixel 6a.
 - On the phones, unrolling loops of up to 16 iterations helps a lot, but
   unrolling 32 iterations gains little.
+- On a Windows laptop with an NVIDIA GPU, unrolling makes no difference in
+  Chrome, and makes the shaders with arrays 5x to 27x faster in Firefox.
 - On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
   in WGSL, or nearly the same, so unrolling should make no difference there.
-- A WGSL hint would need changes in naga before it could work on Metal or DXC.
+- naga's loops are harder to unroll than Tint's. A WGSL hint would need changes
+  in naga before it could work on Metal or DXC. Without a hint, Metal's compiler
+  leaves loops rolled in naga's code that it unrolls in Tint's, and NVIDIA's
+  Windows driver seems to do the same.
 - A hint passed to the driver is unlikely to work in Chrome on phones with Arm
   GPUs, and soon on phones with Qualcomm GPUs. Chrome guards every branch there,
   which hides a loop's length. In a test on Mesa, the same guards stopped the
@@ -41,12 +47,14 @@ Tint is the shader compiler in Chrome, and naga is the one in Firefox.
 
 So unrolling in source is the more dependable choice. It works today in every
 browser, and it helps a lot where the compiler doesn't unroll by itself. Where
-the compiler does, it rarely costs anything. The exception we saw is the noise
-shader with LLPC, where unrolling in WGSL gives 30% more instructions.
+the compiler does, it rarely costs anything. The exceptions we saw are the noise
+shader with LLPC, where unrolling in WGSL gives 30% more instructions, and
+Blender's shader in Chrome on the NVIDIA laptop, where the unrolled version is
+10% slower.
 
-The timings are from Apple devices and one Android phone. The results for
-Windows, Linux, and older Macs come from compiled code, so [timings from other
-hardware](#testing-other-hardware) would be useful.
+The timings are from Apple devices, one Android phone, and one Windows laptop.
+The results for DXC, Linux, and older Macs come from compiled code, so [timings
+from other hardware](#testing-other-hardware) would be useful.
 
 ## Results
 
@@ -110,6 +118,32 @@ has a test of these guards on Mesa.
 
 Details are in [web/results](web/results/README.md).
 
+### Windows with an NVIDIA GPU
+
+These are speedups from the same page on a laptop with an RTX 4060.
+
+| Shader                      | Chrome 155 | Firefox 162 |
+| --------------------------- | ---------- | ----------- |
+| small arrays, 4 iterations  | 1.0x       | 5.3x        |
+| small arrays, 8 iterations  | 1.0x       | 11.8x       |
+| small arrays, 16 iterations | 1.0x       | 20.3x       |
+| small arrays, 32 iterations | 1.0x       | 26.6x       |
+| image filter, 8 iterations  | 1.0x       | 13.1x       |
+| Blender's Kuwahara filter   | 0.9x       | 12.1x       |
+| noise without arrays, 8     | 1.1x       | 1.2x        |
+
+Chrome's loops are already as fast as its unrolled versions. Firefox's loops
+take 5 to 18 times as long as Chrome's, on the same GPU and driver, and its
+unrolled versions are as fast as Chrome's or faster.
+
+DXC leaves these loops in place in both browsers' code (see
+[Windows](#windows)). So NVIDIA's driver probably unrolls Tint's loops, and
+doesn't unroll naga's. The likely cause is naga's loop counter, which also
+stops Metal's compiler from unrolling. That isn't tested on this driver.
+
+Details are in
+[web/results](web/results/README.md#chrome-and-firefox-on-windows).
+
 ### A hint in generated Metal code
 
 This adds the pragma to the Metal code that Tint and naga generate for the same
@@ -167,8 +201,9 @@ DXC is Microsoft's HLSL compiler. This compares the DXIL that it produces, which
 is what a Direct3D 12 driver receives.
 
 - Without a hint, DXC leaves every loop of 8 or more iterations rolled, with the
-  small arrays in memory. The driver may still unroll them, and this can't show
-  whether it does.
+  small arrays in memory. The driver may still unroll them, which DXIL can't
+  show. The [timings above](#windows-with-an-nvidia-gpu) suggest that NVIDIA's
+  driver unrolls Tint's loops, and not naga's.
 - With Tint's HLSL, `[unroll]` has the same effect as unrolling in WGSL.
 - With naga's HLSL, `[unroll]` is ignored without a warning. The cause is the
   temporary in the exit test, as on Metal. With only that fixed, the loop
@@ -253,10 +288,11 @@ README](experiments/kuwahara/README.md).
 
 ## Not covered
 
-- NVIDIA and Qualcomm GPUs. The post saw a 2x gain from unrolling on an NVIDIA
-  GPU.
+- Qualcomm GPUs, and NVIDIA GPUs on Linux. The post saw a 2x gain from
+  unrolling on an NVIDIA GPU.
 - Whether Android drivers act on a hint.
-- What Windows drivers do with the loops that DXC leaves in place.
+- What Intel's and AMD's Windows drivers do with the loops that DXC leaves in
+  place.
 - FXC, the older HLSL compiler.
 
 ## Layout

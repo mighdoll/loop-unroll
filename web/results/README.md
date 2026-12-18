@@ -6,15 +6,15 @@ device, unchanged. To add a result, save the text as
 
 These are the speedups from unrolling in WGSL with `let`.
 
-| Kernel | [Pixel 6a, Chrome 160](pixel-6a-chrome-160.md) | [iPhone 14 Pro Max, Chrome 159](iphone-14-pro-max-chrome-159.md) | [iPad Pro M4, Safari 27.2](ipad-pro-13-m4-safari-27.2.md) | M5 Max, Chrome 159 |
-| --- | ---: | ---: | ---: | ---: |
-| `array-4` | 27.8x | 2.2x | 1.7x | 1.0x |
-| `array-8` | 54.2x | 2.3x | 1.6x | 1.0x |
-| `array-16` | 18.5x | 16.2x | 4.7x | 4.2x |
-| `array-32` | 1.0x | 1.3x | 3.6x | 13.4x |
-| `filter-8` | 17.8x | 11.3x | 8.9x | 8.1x |
-| `kuwahara` | 7.9x | 14.3x | 13.0x | 11.0x |
-| `noise-8` | 1.1x | 1.2x | 1.2x | 1.1x |
+| Kernel | [Pixel 6a, Chrome 160](pixel-6a-chrome-160.md) | [iPhone 14 Pro Max, Chrome 159](iphone-14-pro-max-chrome-159.md) | [iPad Pro M4, Safari 27.2](ipad-pro-13-m4-safari-27.2.md) | M5 Max, Chrome 159 | [RTX 4060 laptop, Chrome 155](rtx-4060-laptop-chrome-155.md) | [RTX 4060 laptop, Firefox 162](rtx-4060-laptop-firefox-162.md) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `array-4` | 27.8x | 2.2x | 1.7x | 1.0x | 1.0x | 5.3x |
+| `array-8` | 54.2x | 2.3x | 1.6x | 1.0x | 1.0x | 11.8x |
+| `array-16` | 18.5x | 16.2x | 4.7x | 4.2x | 1.0x | 20.3x |
+| `array-32` | 1.0x | 1.3x | 3.6x | 13.4x | 1.0x | 26.6x |
+| `filter-8` | 17.8x | 11.3x | 8.9x | 8.1x | 1.0x | 13.1x |
+| `kuwahara` | 7.9x | 14.3x | 13.0x | 11.0x | 0.9x | 12.1x |
+| `noise-8` | 1.1x | 1.2x | 1.2x | 1.1x | 1.1x | 1.2x |
 
 - The page reports the Pixel 6a only as "arm valhall", which is the GPU's
   architecture. `chrome://gpu` on the phone gives the model, a Mali-G78 GPU with
@@ -26,6 +26,8 @@ These are the speedups from unrolling in WGSL with `let`.
   `array-32` takes 17 times as long as that of `array-16` on the Pixel, and
   30 times as long on the iPhone, for twice the iterations. The likely cause is
   that its arrays no longer fit in registers.
+- The M5 Max results for Firefox and Safari are in the
+  [main README](../../README.md#unrolling-in-browsers).
 
 ## Why loops are slow in Chrome on Android
 
@@ -59,5 +61,34 @@ The results here don't prove the cause. A test that does is to run the page
 again with Chrome started with
 `--disable-dawn-features=vulkan_guard_control_flow_conditions`.
 
-The M5 Max results for Firefox and Safari are in the
-[main README](../../README.md#unrolling-in-browsers).
+## Chrome and Firefox on Windows
+
+On a laptop with an NVIDIA RTX 4060, unrolling makes no difference in Chrome,
+and makes six of the seven kernels 5x to 27x faster in Firefox. The GPU and the
+driver are the same, so the difference comes from the code that each browser
+generates.
+
+- Firefox's loops take 5 to 18 times as long as Chrome's loops, in the six
+  kernels with arrays. Unrolled, Firefox is as fast as Chrome or faster (0.97
+  against 0.99 ms for `array-4`, and 4.12 against 6.24 for `array-32`).
+- DXC leaves these loops in place, with their arrays in memory, in both
+  browsers' code ([experiments/hlsl](../../experiments/hlsl/README.md)). So
+  NVIDIA's driver probably unrolls Tint's loops, and doesn't unroll naga's.
+- naga's loop counter is the likely cause. naga adds a counter to every loop to
+  guard against infinite loops. Tint adds one only to a loop that it can't
+  prove finite, and so to none of the loops that the page unrolls. On Metal,
+  the counter stops the compiler from unrolling an 8 iteration loop that it
+  unrolls in Tint's code
+  ([experiments/webgpu](../../experiments/webgpu/README.md)). naga's loops also
+  differ from Tint's in their exit test, and in a flag that skips the first
+  increment. None of the three has been tested on this driver.
+- In Chrome, the unrolled kernels are 1 to 4% slower than the loops, and 10%
+  slower for `kuwahara`. Only `noise-8` is faster unrolled, by 5%.
+- In Firefox, the loop times of five kernels vary a lot between rounds. For
+  `array-4`, the 10th to 90th percentiles are 35.6 ms apart, around a median
+  of 5.17 ms. We don't know why. `array-8` has a range of only 0.03 ms and a
+  speedup of 11.8x, so the slow loops aren't an effect of that variation.
+- The page doesn't report the graphics API. Both browsers use Direct3D 12 with
+  DXC by default on Windows.
+- Chrome reports the GPU only as "nvidia lovelace", which is the architecture
+  of the RTX 40 series.
