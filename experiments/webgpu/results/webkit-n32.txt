@@ -1,0 +1,11 @@
+variant                 front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
+tint                        6.60    10.42    1162  3368baca     67.878   62.429   72.890    ref  0
+tint+hint                   6.12    22.94    6618  6fe1c003      4.542    4.540    4.622    yes  0.0234
+tint manual                12.49    25.10    6524  1afcb4ff      4.267    4.265    4.336    yes  0.0234
+webkit                      9.55    13.18    1914  c461e1af     62.566   61.163   77.228    yes  0
+webkit+hint                 8.89    32.89   11266  33cb8cb1      8.642    8.638    8.795    yes  0
+webkit manual              16.48    33.87    7742  e7e2490e      4.624    4.617    4.714    yes  0.0234
+webkit no counter           9.03    10.22    1220  b5640c6a     64.147   62.561   71.081    yes  0
+webkit no counter+hint      8.45    31.64    7836  9d538749      4.577    4.570    4.670    yes  0.0234
+webkit older                8.29     9.86    1146  2db0c1d0     66.021   62.774   70.493    yes  0
+webkit older+hint           8.36    25.20    6264  ed15eb02      4.397    4.395    4.468    yes  0.0234

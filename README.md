@@ -18,14 +18,15 @@ The answer depends on the compiler that each platform uses.
 
 | Platform and compiler | Unrolls by itself? | Respects a hint? |
 | --- | --- | --- |
-| Apple, Metal | only small loops | yes in Tint's code, no in naga's |
+| Apple, Metal | only small loops | yes in Tint's and WebKit's code, no in naga's |
 | Android, Arm's driver | not in Chrome, on the one phone tested | not tested, but unlikely in Chrome |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
 | Windows, NVIDIA's driver | in Chrome but not in Firefox, on the one laptop tested | not tested |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
 | AMD's LLPC | yes, but usually with worse code than unrolling in WGSL | reads it, but it has nothing to add |
 
-Tint is the shader compiler in Chrome, and naga is the one in Firefox.
+Tint is the shader compiler in Chrome, and naga is the one in Firefox. Safari's
+is part of WebKit.
 
 - Unrolling in WGSL makes Blender's shader 11x faster on an M5 Max, in Chrome,
   Firefox, and Safari. It's 14x faster on an iPhone 14 Pro Max and 8x faster on
@@ -40,6 +41,10 @@ Tint is the shader compiler in Chrome, and naga is the one in Firefox.
   in naga before it could work on Metal or DXC. Without a hint, Metal's compiler
   leaves loops rolled in naga's code that it unrolls in Tint's, and NVIDIA's
   Windows driver seems to do the same.
+- In WebKit's code a hint works on Metal, but less well than unrolling in WGSL.
+  WebKit adds a counter to every loop, and on recent Apple GPUs the compiler
+  has to keep it in each unrolled copy. A hinted loop then takes 1.7 to 1.9
+  times as long as a loop unrolled in WGSL.
 - A hint passed to the driver is unlikely to work in Chrome on phones with Arm
   GPUs, and soon on phones with Qualcomm GPUs. Chrome guards every branch there,
   which hides a loop's length. In a test on Mesa, the same guards stopped the
@@ -61,19 +66,22 @@ from other hardware](#testing-other-hardware) would be useful.
 ### Unrolling in WGSL
 
 The kernel accumulates into two small arrays, indexed by the loop variable.
-These are GPU times in ms through Dawn and wgpu, for the loop as written and
-then unrolled in WGSL.
+These are GPU times in ms through Dawn, wgpu, and WebKit, for the loop as
+written and then unrolled in WGSL. Dawn is Chrome's WebGPU implementation, and
+wgpu is Firefox's.
 
-| Iterations | Dawn         | wgpu         |
-| ---------- | ------------ | ------------ |
-| 8          | 0.79 -> 0.78 | 12.1 -> 0.77 |
-| 16         | 6.29 -> 1.48 | 9.58 -> 1.48 |
-| 24         | 30.3 -> 2.65 | 32.7 -> 3.10 |
-| 32         | 70.8 -> 4.27 | 71.8 -> 4.95 |
+| Iterations | Dawn         | wgpu         | WebKit       |
+| ---------- | ------------ | ------------ | ------------ |
+| 8          | 0.79 -> 0.78 | 12.1 -> 0.77 | 1.31 -> 0.80 |
+| 16         | 6.29 -> 1.48 | 9.61 -> 1.48 | 7.84 -> 1.52 |
+| 24         | 30.2 -> 2.65 | 32.9 -> 3.10 | 35.5 -> 3.05 |
+| 32         | 67.0 -> 4.27 | 67.2 -> 4.95 | 65.5 -> 4.62 |
 
 The Metal compiler unrolls the 8 iteration loop by itself in Dawn. It doesn't in
 wgpu, because naga adds a counter to each loop to guard against infinite loops,
-and the counter prevents unrolling.
+and the counter prevents unrolling. WebKit adds a counter to each loop too. The
+compiler still unrolls the 8 iteration loop, but it keeps the counter in each
+copy, because WebKit declares the counter `volatile`.
 
 ### Unrolling in browsers
 
@@ -95,6 +103,9 @@ is a simpler shader of the same kind, written for this test. Both have 8
 iteration loops with a larger body than the small arrays shader, and unrolling
 helps them in every browser. The noise shader has no arrays, and unrolling
 hardly matters there.
+
+At 4 and 8 iterations, Safari's loops are 1.6x to 1.7x slower than the unrolled
+versions, where Chrome's are as fast. That is the cost of WebKit's loop counter.
 
 ### Phones and tablets
 
@@ -146,8 +157,15 @@ Details are in
 
 ### A hint in generated Metal code
 
-This adds the pragma to the Metal code that Tint and naga generate for the same
-kernel.
+This adds the pragma to the Metal code that Tint, naga, and WebKit generate for
+the same kernel. All three add a counter to loops, to guard against infinite
+loops. They differ in which loops get one.
+
+| | Tint | naga | WebKit |
+| --- | --- | --- | --- |
+| Loops with a counter | those it can't prove finite | all | all |
+| Metal unrolls an 8 iteration loop by itself | yes | no | yes, with the counter in each copy |
+| A hint on a longer loop | works | has no effect | works, with the counter in each copy |
 
 - With Tint's code the hint works. The result is 2 to 6% slower than unrolling
   in WGSL.
@@ -158,6 +176,15 @@ kernel.
   does. The hint then works, and the 8 iteration loop takes 0.77 ms even without
   a hint. The patched naga hasn't been run through wgpu, and its snapshot tests
   haven't been updated.
+- With WebKit's code the hint works, but the result takes 1.7 to 1.9 times as
+  long as unrolling in WGSL. On Apple GPUs from the M3 and the A17 Pro on,
+  WebKit's counter is `volatile`, and the compiler has to keep it in each
+  unrolled copy. With the counter cut from the loops, the hinted kernel is as
+  fast as unrolling in WGSL. WebKit writes a plain counter for older Apple GPUs.
+  That form wasn't run on one.
+
+WebKit's code is what the WebKit of Safari 27.2 generates. The experiment reads
+it from the error that WebKit reports when Metal rejects a shader.
 
 Details and the patch are in [experiments/webgpu](experiments/webgpu/README.md).
 

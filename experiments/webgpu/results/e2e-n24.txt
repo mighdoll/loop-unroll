@@ -1,6 +1,8 @@
-variant          front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
-n24 hand for         4.36     7.77    1222  0388ffab     31.384   30.402   32.581    ref  0
-n24 tint rolled      6.76     9.59    1242  249837cf     30.596   29.582   31.554    yes  0
-n24 naga rolled      7.50     9.47    1118  e6f91970     32.996   31.887   35.784    yes  0
-n24 tint manual     11.28    16.19    4032  4c8a9e55      2.649    2.649    2.717    yes  0.0137
-n24 naga manual     10.29    18.03    4618  b6983168      3.278    3.277    3.414    yes  0.0195
+variant            front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
+n24 hand for           4.15     7.75    1222  0388ffab     30.707   29.891   31.640    ref  0
+n24 tint rolled        6.58     9.59    1242  249837cf     29.990   29.402   30.729    yes  0
+n24 naga rolled        7.25     9.43    1118  e6f91970     32.732   31.720   34.604    yes  0
+n24 webkit rolled      9.16    11.87    2010  d4c85e98     37.727   34.609   38.572    yes  0
+n24 tint manual       10.18    15.35    4032  4c8a9e55      2.649    2.648    2.702    yes  0.0137
+n24 naga manual        9.67    17.78    4618  b6983168      3.278    3.276    3.362    yes  0.0195
+n24 webkit manual     14.39    20.34    4346  fbd28da9      3.049    3.048    3.071    yes  0.0137

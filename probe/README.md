@@ -50,3 +50,5 @@ iterations:
 The Tint, naga, and WebKit rows use loop forms copied by hand into the probe
 kernel. The Tint and naga forms were checked against their output for one small
 shader. The WebKit form comes from reading its source.
+[experiments/webgpu](../experiments/webgpu/README.md) repeats these rows with
+each generator's real output.

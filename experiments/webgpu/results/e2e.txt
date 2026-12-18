@@ -1,9 +1,9 @@
-    kernel    Dawn ms harness ms   same out    wgpu ms harness ms   same out   same MSL
- n8-rolled      0.789      0.789        yes     12.063     12.041        yes        yes
- n8-manual      0.780      0.781        yes      0.769      0.769        yes        yes
-n16-rolled      6.293      6.294        yes      9.583      9.588        yes        yes
-n16-manual      1.483      1.484        yes      1.480      1.485        yes        yes
-n24-rolled     30.323     30.596        yes     32.709     32.996        yes        yes
-n24-manual      2.651      2.649        yes      3.103      3.278        yes        yes
-n32-rolled     70.788     70.040        yes     71.777     73.767        yes        yes
-n32-manual      4.268      4.272        yes      4.953      4.682        yes        yes
+    kernel    Dawn ms harness ms   same out    wgpu ms harness ms   same out   same MSL  WebKit ms harness ms   same out
+ n8-rolled      0.789      0.789        yes     12.081     12.103        yes        yes      1.313      1.312        yes
+ n8-manual      0.780      0.780        yes      0.769      0.764        yes        yes      0.797      0.797        yes
+n16-rolled      6.293      6.294        yes      9.614      9.585        yes        yes      7.841      7.851        yes
+n16-manual      1.483      1.483        yes      1.480      1.483        yes        yes      1.520      1.520        yes
+n24-rolled     30.184     29.990        yes     32.925     32.732        yes        yes     35.509     37.727        yes
+n24-manual      2.651      2.649        yes      3.103      3.278        yes        yes      3.049      3.049        yes
+n32-rolled     66.967     70.541        yes     67.228     74.116        yes        yes     65.456     79.501        yes
+n32-manual      4.268      4.269        yes      4.954      4.681        yes        yes      4.618      4.614        yes

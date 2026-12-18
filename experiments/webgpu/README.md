@@ -1,10 +1,10 @@
-# Unroll hints in MSL from Tint and naga
+# Unroll hints in MSL from Tint, naga, and WebKit
 
-This experiment asks whether a WGSL `@unroll` would work on Metal if Tint and
-naga turned it into `#pragma clang loop unroll(full)`, and how much unrolling
-in WGSL source gains today. It uses the probe kernel (`probe/GuardSweep.swift`)
-on an M5 Max with macOS 27.2.1, and MSL from the real generators at the
-settings that Dawn and wgpu use.
+This experiment asks whether a WGSL `@unroll` would work on Metal if Tint,
+naga, and WebKit turned it into `#pragma clang loop unroll(full)`, and how much
+unrolling in WGSL source gains today. It uses the probe kernel
+(`probe/GuardSweep.swift`) on an M5 Max with macOS 27.2.1, and MSL from the
+real generators at the settings that Dawn, wgpu, and WebKit use.
 
 ## Answer
 
@@ -35,27 +35,53 @@ exit test as `if (i < 16)`. With the fix, the hinted kernel takes 1.50, 2.67,
 and 4.47 ms at N = 16, 24, and 32, as fast as or faster than manual unrolling
 through naga (1.48, 3.28, and 4.86 ms).
 
-Unrolling in WGSL helps a lot today. Times through Dawn and wgpu themselves,
-in ms, from `results/e2e.txt`:
+For WebKit's MSL, yes, but the hinted kernel takes 1.7 to 1.9 times as long as
+the manual one. WebKit adds a loop counter to every loop that the shader's
+author wrote, without checking whether the loop is finite. For Apple GPU
+family 9 and later, which covers the M3, M4, and M5, the counter is
+`volatile`. This is the start of a loop in WebKit's MSL, with the hint added
+on the second line:
 
-| N  | Dawn rolled | Dawn manual | gain | wgpu rolled | wgpu manual | gain |
-| -- | ----------: | ----------: | ---: | ----------: | ----------: | ---: |
-| 8  |        0.79 |        0.78 | 1.0x |        12.1 |        0.77 |  16x |
-| 16 |        6.29 |        1.48 | 4.2x |        9.58 |        1.48 | 6.5x |
-| 24 |        30.3 |        2.65 |  11x |        32.7 |        3.10 |  11x |
-| 32 |        70.8 |        4.27 |  17x |        71.8 |        4.95 |  14x |
+```metal
+{ volatile uint32_t __wgslEnsureForwardProgress = 0; if (!__wgslEnsureForwardProgress)
+#pragma clang loop unroll(full)
+for (int local6 = 0; (local6 < 16); local6 += 1u) { if (++__wgslEnsureForwardProgress == 4294967295u) break; {
+```
+
+The compiler obeys the pragma on such a loop, but it has to keep every access
+to a volatile variable. So each unrolled copy still increments and tests the
+counter. The hinted kernel takes 2.54, 5.36, and 8.64 ms at N = 16, 24, and
+32, against 1.52, 3.05, and 4.62 ms for the manual one, which has no loops and
+so no counters. With the counter cut from the three array loops, the hinted
+kernel is as fast as the manual one (1.50, 3.00, and 4.58 ms).
+
+For GPU families below 9, WebKit writes a counter that isn't volatile and that
+nothing increments. Compiled for the M5, that form behaves like Tint's loop,
+with or without the hint. It wasn't run on an older GPU.
+
+Unrolling in WGSL helps a lot today. Times through Dawn, wgpu, and WebKit
+themselves, in ms, from `results/e2e.txt`:
+
+| N  | Dawn rolled | Dawn manual | gain | wgpu rolled | wgpu manual | gain | WebKit rolled | WebKit manual | gain |
+| -- | ----------: | ----------: | ---: | ----------: | ----------: | ---: | ------------: | ------------: | ---: |
+| 8  |        0.79 |        0.78 | 1.0x |        12.1 |        0.77 |  16x |          1.31 |          0.80 | 1.6x |
+| 16 |        6.29 |        1.48 | 4.2x |        9.61 |        1.48 | 6.5x |          7.84 |          1.52 | 5.2x |
+| 24 |        30.2 |        2.65 |  11x |        32.9 |        3.10 |  11x |          35.5 |          3.05 |  12x |
+| 32 |        67.0 |        4.27 |  16x |        67.2 |        4.95 |  14x |          65.5 |          4.62 |  14x |
 
 At N = 8, the loop counter in wgpu's MSL also stops the compiler from
 unrolling the loops by itself, so wgpu's rolled kernel is 15 times slower than
 Dawn's. MSL from the patched naga runs it in 0.77 ms in the harness, without a
-hint.
+hint. WebKit's counter doesn't stop the compiler from unrolling at N = 8,
+judging by the time. The counter is still in the unrolled code, and WebKit's
+rolled kernel is 1.7 times slower than Dawn's.
 
 These end-to-end times match the harness times for the same MSL to within 1%,
-apart from the noisy rolled rows at N = 32 and wgpu's manual kernels at
+apart from the noisy rolled rows at N = 24 and 32 and wgpu's manual kernels at
 N = 24 and 32. For those two, wgpu compiles with `preserveInvariance`, which
 the harness can't set, and that option changes their native code. Every
-kernel's output through Dawn and wgpu is bit-identical to the harness's output
-for the same MSL.
+kernel's output through Dawn, wgpu, and WebKit is bit-identical to the
+harness's output for the same MSL.
 
 ## Results
 
@@ -132,17 +158,96 @@ unrolled WGSL.
 `nobound` runs faster than the other rolled kernels at N = 24 and 32 (15.7
 and 54 ms), with different native code. I didn't look into why.
 
+### WebKit
+
+These come from a separate run, `results/webkit-n*.txt`, which times Tint's
+three variants again for comparison. Median GPU time in ms:
+
+| Variant | 8 | 16 | 24 | 32 |
+| --- | ---: | ---: | ---: | ---: |
+| tint | 0.79 | 6.29 | 30.1 | 67.9 |
+| tint+hint | 0.79 | 1.51 | 2.77 | 4.54 |
+| tint manual | 0.78 | 1.48 | 2.65 | 4.27 |
+| webkit | 1.30 | 7.87 | 34.8 | 62.6 |
+| webkit+hint | 1.30 | 2.54 | 5.36 | 8.64 |
+| webkit manual | 0.80 | 1.52 | 3.05 | 4.62 |
+| webkit no counter | 0.78 | 6.43 | 31.1 | 64.1 |
+| webkit no counter+hint | 0.78 | 1.50 | 3.00 | 4.58 |
+| webkit older | 0.77 | 6.23 | 29.9 | 66.0 |
+| webkit older+hint | 0.77 | 1.50 | 2.59 | 4.40 |
+
+Native code size in bytes and hash:
+
+| Variant | 8 | 16 | 24 | 32 |
+| --- | ---: | ---: | ---: | ---: |
+| tint | 1166 `2c1226ce` | 2658 `cf24034e` | 1242 `249837cf` | 1162 `3368baca` |
+| tint+hint | 1166 `2c1226ce` | 2580 `5787ff04` | 4090 `a4621325` | 6618 `6fe1c003` |
+| tint manual | 1188 `4df84a46` | 2570 `44bd5938` | 4032 `4c8a9e55` | 6524 `1afcb4ff` |
+| webkit | 2532 `2e457ce3` | 4514 `8d35f04c` | 2010 `d4c85e98` | 1914 `c461e1af` |
+| webkit+hint | 2532 `2e457ce3` | 5158 `62f14d93` | 7868 `8dc66a80` | 11266 `33cb8cb1` |
+| webkit manual | 1198 `9312dc6d` | 2552 `0b7763a3` | 4346 `fbd28da9` | 7742 `e7e2490e` |
+| webkit no counter | 1222 `f445f901` | 2648 `6817034e` | 1300 `7e2ade1f` | 1220 `b5640c6a` |
+| webkit no counter+hint | 1222 `f445f901` | 2522 `3848266e` | 4458 `53213868` | 7836 `9d538749` |
+| webkit older | 1136 `714a2b2e` | 2610 `97d395f8` | 1226 `771e3a04` | 1146 `2db0c1d0` |
+| webkit older+hint | 1136 `714a2b2e` | 2476 `d2fec27a` | 3780 `ad75d802` | 6264 `ed15eb02` |
+
+- `webkit` is the MSL that the system's WebKit generates, for this GPU.
+- `webkit no counter` is `webkit` with the counter cut from the three array
+  loops. The steps loop keeps its counter.
+- `webkit older` is `webkit` with every loop's counter rewritten to the form
+  that WebKit writes for Apple GPU families below 9:
+  `{ uint32_t __wgslEnsureForwardProgress = 0; for (...) { if (__wgslEnsureForwardProgress == 4294967295u) break;`.
+  It shows what that MSL costs on the M5's compiler, and not what an older
+  GPU's compiler does with it.
+
+The hinted WebKit kernel's native code is 1.5 to 2 times the size of the
+manual kernel's at N = 16 to 32. Without the counter, WebKit's loops cost about
+what Tint's do, so the clamps that WebKit puts on every array index matter
+little here.
+
 ## Setup
 
 `wgsl.ts` writes the probe kernel in WGSL to `wgsl/`, rolled and with all
 three array loops manually unrolled. Each manual copy declares its index as
 `const i = 0;` and so on, as the probe's manual MSL declares `const int i`.
-With constant indices, neither generator adds bounds checks to the arrays.
+With constant indices, none of the three generators adds bounds checks to the
+arrays.
 
 `tint.ts` gets Dawn's MSL from the `webgpu` npm package (0.3.10), with
 `dump_shaders` and `disable_symbol_renaming`. Dawn renames symbols by
 default, and the renamed MSL compiles to identical native code
 (`results/renamed-n*.txt`).
+
+`WebKitMsl.swift` gets WebKit's MSL from the system's WebKit, the one that
+Safari uses, by loading the WGSL in a `WKWebView`. Here that is WebKit
+22625.2.8.11.9, with Safari 27.2. When Metal rejects the MSL, WebKit's
+pipeline error includes it. So the tool adds one statement to the end of each
+kernel, a sum of 300 terms. WebKit writes a pair of parentheses around each
+addition, and Metal's compiler stops at 256 nested parentheses. The tool then
+cuts the sum's two lines from the MSL. The end-to-end times and outputs below
+check that what remains is what WebKit compiles without the sum.
+
+WebKit can also log its MSL, after the notification
+`com.apple.WebKit.WebGPU.TogglePrintMetalCode` (`dumpMetalCodeIfNeeded` in
+`WGSL/Metal/MetalCodeGenerator.cpp`). Here the log didn't appear in the system
+log of the GPU process, so the tool doesn't use it.
+
+WebKit's MSL differs from Tint's in these ways. The source references are to
+`Source/WebGPU` in a WebKit checkout from October 2026.
+
+- Every `for`, `while`, and `loop` statement in the WGSL gets the counter
+  (the `visit` functions for `AST::ForStatement`, `AST::LoopStatement`, and
+  `AST::WhileStatement` in `WGSL/Metal/MetalFunctionWriter.cpp`).
+  `declareForwardProgress` there picks the volatile form for GPU family 9 and
+  later. `computeAppleGPUFamily` in `WebGPU/Device.mm` reports 9 for any GPU
+  that supports `MTLGPUFamilyApple9`.
+- Every array index is clamped, as in
+  `local1[__wgslMin(unsigned(local6), (16u - 1u))]`. In the manual WGSL the
+  indices are constants, and WebKit writes them without a clamp.
+- A bind group is one argument buffer, a struct with a member per binding.
+  Here the byte lengths of the two storage buffers follow as two more members.
+  The harness fills the buffer as WebKit does, with an `MTLArgumentEncoder`
+  (`Device::createBindGroup` in `WebGPU/BindGroup.mm`).
 
 `naga-msl/` calls naga with the options that wgpu-hal's Metal backend uses.
 They come from `load_shader` and `create_pipeline_layout` in
@@ -163,17 +268,18 @@ The MSL that wgpu itself logs is byte-identical to `naga-msl`'s for all eight
 kernels. `wgpu-time` captures it from wgpu-hal's debug log, and
 `e2e-report.ts` compares the two files.
 
-The two implementations set these compile options, which the manifests
+The three implementations set these compile options, which the manifests
 copy.
 
-| Option | Dawn | wgpu |
-| --- | --- | --- |
-| language version | not set, so Metal's default (4.1 here) | 4.0 |
-| math mode | relaxed, by `#pragma METAL fp math_mode(relaxed)` at the top of its MSL | not set, so Metal's default (fast) |
-| `preserveInvariance` | only for shaders that use `@invariant` | always |
+| Option | Dawn | wgpu | WebKit |
+| --- | --- | --- | --- |
+| language version | not set, so Metal's default (4.1 here) | 4.0 | not set |
+| math mode | relaxed, by `#pragma METAL fp math_mode(relaxed)` at the top of its MSL | not set, so Metal's default (fast) | relaxed |
+| `preserveInvariance` | only for shaders that use `@invariant` | always | only for shaders that use `@invariant` |
 
 The Dawn options come from `ShaderModuleMTL.mm` in Dawn at commit
-`e832cc409215`, and the dumped MSL agrees. The harness can't set
+`e832cc409215`, and the dumped MSL agrees. WebKit's come from `compileOptions`
+in `WebGPU/ShaderModule.mm`. The harness can't set
 `preserveInvariance`. `CodeHash.swift` compiles each of naga's kernels with
 and without it (`results/invariance.txt`), except the ones that crash the
 compiler. It changes the native code of all 12 manual kernels, and of no rolled
@@ -181,8 +287,11 @@ or hinted kernel.
 
 `variants.ts` inserts the pragma on the line before each loop that doesn't
 mention `steps`. The steps loop contains the accumulate loop, so those are the
-three array loops. It checks that it inserted exactly three. It also writes
-the text rewrites of naga's MSL and the manifests.
+three array loops. It checks that it inserted exactly three. WebKit writes a
+loop's counter and its `for` on one line, so there the script breaks the line
+before the `for` and puts the pragma between, as in the example under
+[Answer](#answer). It also writes the text rewrites of naga's and WebKit's MSL
+and the manifests.
 
 ## The naga fix
 
@@ -284,13 +393,20 @@ identical native code, so the compiler already removes them.
 The probe's conclusion about naga's `loop_init` flag holds: the hinted
 `nobound folded` and `fix` kernels keep the flag and unroll.
 
-## Timing through Dawn and wgpu
+The probe's WebKit loop had the counter that WebKit really writes. The real
+output adds the index clamps, a `__wgslMod` helper for `%`, and the argument
+buffer. Its times are close to the probe's (1.30, 7.87, 34.8, and 62.6 ms
+without a hint, against 1.25, 7.68, 37.4, and 70.4), except with the hint at
+N = 24, where it takes 5.36 ms against the probe's 4.36.
 
-`dawn-time.ts` and `wgpu-time/` time the rolled and manual WGSL the way the
-harness times MSL: the same input data (drand48 after `srand48(1)`), one
-command buffer per dispatch, kernels taking turns, and 5 warmup and 50 timed
-rounds. GPU time is the difference of timestamps written at the start and end
-of the compute pass. Both run under `lockf -k /tmp/gpu-timing.lock`.
+## Timing through Dawn, wgpu, and WebKit
+
+`dawn-time.ts`, `wgpu-time/`, and `WebKitTime.swift` time the rolled and
+manual WGSL the way the harness times MSL: the same input data (drand48 after
+`srand48(1)`), one command buffer per dispatch, kernels taking turns, and 5
+warmup and 50 timed rounds. GPU time is the difference of timestamps written
+at the start and end of the compute pass. All three run under
+`lockf -k /tmp/gpu-timing.lock`.
 
 Dawn quantizes timestamps to 65.536 us by default. `dawn-time.ts` turns that
 off with `disable-dawn-features=timestamp_quantization`, and the timestamps
@@ -307,6 +423,20 @@ GPUs, the `metal_serialize_timestamp_generation_and_resolution` toggle
 resolves in a separate submission after the dispatch finishes. That may be
 worth reporting to wgpu.
 
+`WebKitTime.swift` runs the kernels in a `WKWebView`, and needed three changes
+from `dawn-time.ts`.
+
+- It sets the web view's `inactiveSchedulingPolicy` to `none`. A web view
+  outside a window is inactive, and WebKit then delays its work. A run that
+  waited for each pass took over 10 minutes that way, against 11 seconds.
+- It submits the rounds in 5 batches of 1 warmup round and 10 timed rounds,
+  and waits only between batches. With a wait after each pass, the medians
+  came out up to 4 times as high, while the 10th percentiles stayed the same.
+  The likely cause is that the GPU idles while the page waits to hear that a
+  pass is done, and an idle GPU lowers its clock speed.
+- It can't submit all 55 rounds at once. They are 6.4 seconds of GPU work, and
+  WebKit reported the device lost 3.3 seconds after they were submitted.
+
 ## Rerunning
 
 Run the scripts from this directory. You need Node 24, Xcode's `swiftc`,
@@ -322,14 +452,15 @@ git clone /tmp/wgpu-base /tmp/wgpu-fix
 git -C /tmp/wgpu-fix apply $PWD/naga-counted-loop.patch
 ./run.sh /tmp/wgpu-base /tmp/wgpu-fix    # results/n*.txt, a few minutes
 ./e2e.sh /tmp/wgpu-base                  # results/e2e.txt
-node table.ts                            # the two tables above
+node table.ts                            # the two main tables above
+node table.ts webkit                     # the two WebKit tables
 ```
 
-`run.sh` regenerates the WGSL, both generators' MSL, the variants, and the
-manifests, and then runs the harness. `U32=1 run.sh ...` also records the
-compiler crash with the 32-bit counter, which takes several minutes and about
-12 GB per attempt. `e2e.sh` times the WGSL through Dawn and wgpu, times the
-same MSL in the harness, and compares them.
+`run.sh` regenerates the WGSL, the MSL from all three generators, the
+variants, and the manifests, and then runs the harness. `U32=1 run.sh ...`
+also records the compiler crash with the 32-bit counter, which takes several
+minutes and about 12 GB per attempt. `e2e.sh` times the WGSL through Dawn,
+wgpu, and WebKit, times the same MSL in the harness, and compares them.
 
 Generated files go to `gen/`, which git ignores. `results/` keeps the harness
 tables and the other text output.
@@ -338,8 +469,11 @@ tables and the other text output.
 
 - This is one kernel on one GPU and one macOS version. `../kuwahara`
   covers a real shader, and `../older-gpus` covers older Apple GPUs.
-- Neither generator emits the hint. The script inserts it where a generator
+- No generator emits the hint. The script inserts it where a generator
   would, before the loop statement, so this shows what a generator could get.
+- WebKit's MSL comes from the WebKit installed with macOS, so it changes with
+  the system. Its MSL for GPU families below 9 is a rewrite that follows
+  WebKit's source, and wasn't generated or run on such a GPU.
 - Dawn comes from the npm package, whose Dawn commit I couldn't find. The
   option settings come from Dawn's source at `e832cc409215` (July 2026), and
   the dumped MSL agrees with them.
@@ -348,10 +482,10 @@ tables and the other text output.
   harness would fix that.
 - The harness stops at the first variant that fails to compile, so the
   crashing `u32 folded+hint` variants have their own manifests.
-- I tried three counter forms: naga's `uint2`, and scalar 32 and 64 bit
-  counters. The hint is ignored with the `uint2` and 64 bit ones, and crashes
-  the compiler with the 32 bit one. I didn't try a counter tested only at the
-  loop's end, or WebKit's `volatile` form.
+- I tried three counter forms in naga's MSL: naga's `uint2`, and scalar 32 and
+  64 bit counters. The hint is ignored with the `uint2` and 64 bit ones, and
+  crashes the compiler with the 32 bit one. I didn't try a counter tested only
+  at the loop's end.
 - The slow rolled rows vary by 5 to 10% between runs. Native code hashes
   don't vary. I ran the main manifests twice, and every variant that both runs
   had got the same hash.

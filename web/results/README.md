@@ -20,6 +20,11 @@ These are the speedups from unrolling in WGSL with `let`.
   architecture. `chrome://gpu` on the phone gives the model, a Mali-G78 GPU with
   Arm's driver r54p3, Android 17, and Chrome 160.0.8195.60.
 - Chrome on an iPhone uses Safari's engine, so the iPhone result is for WebKit.
+- WebKit adds a counter to every loop, in a form that depends on the GPU. On
+  the iPad's M4 and on the M5 the counter is `volatile`, which makes a short
+  loop 1.6x to 1.7x slower than its unrolled version. For the iPhone's A16,
+  WebKit's source gives a plain variable
+  ([experiments/webgpu](../../experiments/webgpu/README.md)).
 - Some version numbers in the browser lines aren't real. Chrome always reports
   Android 10, and Safari on the iPad reports iPadOS 18.
 - On the phones, unrolling 32 iterations gains little. The unrolled version of

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Writes the MSL variants and harness manifests, after wgsl.ts, tint.ts, and
-// naga.sh have written gen/tint, gen/naga, gen/naga-nobound, and gen/naga-fix.
+// Writes the MSL variants and harness manifests, after wgsl.ts, tint.ts,
+// naga.sh, and webkit-msl have written gen/tint, gen/naga, gen/naga-nobound,
+// gen/naga-fix, and gen/webkit.
 //  - gen/hand: the probe's hand-written kernel (probe/GuardSweep.swift)
 //  - gen/<dir>/n<N>-hinted.metal: the rolled MSL with the unroll hint before
 //    each of the three array loops
@@ -12,13 +13,25 @@
 //  - gen/n<N>-u32.json: the u32 counter with and without the hint. The hinted
 //    one crashes Metal's compiler service, so it can't join the main manifest.
 //  - gen/n<N>-renamed.json: Tint's MSL with and without Dawn's symbol renaming
-//  - gen/e2e-n<N>.json: the MSL that Dawn and wgpu compile for the rolled and
-//    manual WGSL, to compare with dawn-time.ts and wgpu-time
+//  - gen/webkit-nocounter: WebKit's MSL without the counter on its array loops
+//  - gen/webkit-older: WebKit's MSL with the counter that it writes for Apple
+//    GPU families below 9
+//  - gen/n<N>-webkit.json: WebKit's MSL and its rewrites, with Tint's for
+//    comparison
+//  - gen/e2e-n<N>.json: the MSL that Dawn, wgpu, and WebKit compile for the
+//    rolled and manual WGSL, to compare with dawn-time.ts, wgpu-time, and
+//    webkit-time
 // Usage: node variants.ts
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { sizes } from "./wgsl.ts";
 
 const pragma = "#pragma clang loop unroll(full)";
+
+/** The start of an array loop in WebKit's MSL for Apple GPU family 9 and
+ *  later: the counter, the `for` with its constant bound, and the counter's
+ *  check. The steps loop doesn't match, because its bound isn't a constant. */
+const webkitArrayLoop =
+  /volatile uint32_t __wgslEnsureForwardProgress = 0; if \(!__wgslEnsureForwardProgress\) (for \(int local\d+ = 0; \(local\d+ < \d+\); local\d+ \+= 1u\) \{) if \(\+\+__wgslEnsureForwardProgress == 4294967295u\) break; /g;
 
 /** How a manifest variant binds and compiles a generator's MSL. */
 interface Target {
@@ -43,12 +56,24 @@ const wgpu: Target = {
   languageVersion: "4.0",
 };
 
+// WebKit sets relaxed math and no language version (`compileOptions` in
+// Source/WebGPU/WebGPU/ShaderModule.mm). It passes a bind group as an argument
+// buffer. For this kernel the buffer has a member per binding, and then the
+// byte lengths of the two storage buffers (`Device::createBindGroup` in
+// BindGroup.mm).
+const webkit = {
+  mathMode: "relaxed",
+  argumentBuffer: { binding: 0, resources: { in: 0, out: 1, steps: 2 }, lengths: { in: 3, out: 4 } },
+};
+
 /** Rewrites of naga's MSL that separate the causes: dir, source dir, rewrite */
 const rewrites: [string, string, (msl: string) => string][] = [
   ["naga-folded", "naga", foldExitTests],
   ["naga-nobound-folded", "naga-nobound", foldExitTests],
   ["naga-u32", "naga", msl => scalarCounter(foldExitTests(msl), 32)],
   ["naga-u64", "naga", msl => scalarCounter(foldExitTests(msl), 64)],
+  ["webkit-nocounter", "webkit", dropArrayCounters],
+  ["webkit-older", "webkit", olderCounters],
 ];
 
 mkdirSync("gen/hand", { recursive: true });
@@ -61,9 +86,10 @@ for (const n of sizes) {
     const rolled = readFileSync(`gen/${from}/n${n}-rolled.metal`, "utf8");
     writeFileSync(`gen/${dir}/n${n}-rolled.metal`, rewrite(rolled));
   }
-  const dirs = ["tint", "naga", "naga-nobound", "naga-fix", ...rewrites.map(r => r[0])];
+  const dirs = ["tint", "naga", "naga-nobound", "naga-fix", "webkit", ...rewrites.map(r => r[0])];
   dirs.forEach(dir => writeHinted(dir, n));
   writeFileSync(`gen/n${n}.json`, manifest(n));
+  writeFileSync(`gen/n${n}-webkit.json`, webkitManifest(n));
   writeFileSync(`gen/n${n}-u32.json`, u32Manifest(n));
   writeFileSync(`gen/n${n}-renamed.json`, renamedManifest(n));
   writeFileSync(`gen/e2e-n${n}.json`, e2eManifest(n));
@@ -92,6 +118,32 @@ function scalarCounter(msl: string, bits: number): string {
   const counts = rules.map(([re]) => msl.match(re)?.length ?? 0);
   if (new Set(counts).size !== 1) throw new Error(`uneven counter rewrites: ${counts}`);
   return rules.reduce((s, [re, to]) => s.replace(re, to), msl);
+}
+
+/** @return WebKit's MSL with no counter on the 3 array loops. The steps loop
+ *  keeps its counter. */
+function dropArrayCounters(msl: string): string {
+  expectCount(msl, webkitArrayLoop, 3, "array loops");
+  return msl.replace(webkitArrayLoop, "$1 ");
+}
+
+/** @return WebKit's MSL with every loop's counter written as WebKit writes it
+ *  for Apple GPU families below 9 (`declareForwardProgress` and
+ *  `checkForwardProgress` in Source/WebGPU/WGSL/Metal/MetalFunctionWriter.cpp).
+ *  That counter isn't volatile, and nothing increments it. */
+function olderCounters(msl: string): string {
+  const declare = /volatile uint32_t __wgslEnsureForwardProgress = 0; if \(!__wgslEnsureForwardProgress\) /g;
+  const check = /if \(\+\+__wgslEnsureForwardProgress == 4294967295u\) break;/g;
+  expectCount(msl, declare, 4, "counters");
+  expectCount(msl, check, 4, "counter checks");
+  return msl
+    .replace(declare, "uint32_t __wgslEnsureForwardProgress = 0; ")
+    .replace(check, "if (__wgslEnsureForwardProgress == 4294967295u) break;");
+}
+
+function expectCount(text: string, re: RegExp, count: number, what: string): void {
+  const found = text.match(re)?.length ?? 0;
+  if (found !== count) throw new Error(`${found} ${what}, expected ${count}`);
 }
 
 /** @return the probe's kernel for one N. The text matches the probe's
@@ -138,6 +190,7 @@ function writeHinted(dir: string, n: number): void {
  *  mention `steps`. Those are the three array loops, since the steps loop
  *  contains the accumulate loop. */
 function insertHints(msl: string): { msl: string; count: number } {
+  if (msl.includes("__wgslEnsureForwardProgress")) return insertWebKitHints(msl);
   const lines = msl.split("\n");
   const loopStarts = lines.flatMap((l, i) => (/^\s*(while\s*\(true\)|for\s*\()/.test(l) ? [i] : []));
   const arrayLoops = loopStarts.filter(i => !/\bsteps\b/.test(loopText(lines, i)));
@@ -145,6 +198,15 @@ function insertHints(msl: string): { msl: string; count: number } {
     lines.splice(i, 0, lines[i].match(/^\s*/)![0] + pragma);
   }
   return { msl: lines.join("\n"), count: arrayLoops.length };
+}
+
+/** @return WebKit's MSL with the unroll pragma before the `for` of each array
+ *  loop. WebKit writes a loop's counter and its `for` on one line, and the
+ *  pragma needs a line of its own, so this breaks the line before the `for`. */
+function insertWebKitHints(msl: string): { msl: string; count: number } {
+  const arrayFor = / ?(for \(int local\d+ = 0; \(local\d+ < \d+\);)/g;
+  const count = msl.match(arrayFor)?.length ?? 0;
+  return { msl: msl.replace(arrayFor, `\n${pragma}\n$1`), count };
 }
 
 /** @return the loop starting at line `start`, through its closing brace */
@@ -187,6 +249,31 @@ function manifest(n: number): string {
   return manifestJson(variants);
 }
 
+/** Tint's variants come first, so that Tint's loop is the reference for the
+ *  outputs, and its times come from the same run. */
+function webkitManifest(n: number): string {
+  const tint = (name: string, file: string) => variant(name, `tint/n${n}-${file}`, dawn);
+  const wk = (name: string, dir: string, file: string) => ({
+    name,
+    source: `${dir}/n${n}-${file}.metal`,
+    ...webkit,
+  });
+  const wkPair = (name: string, dir: string) => [
+    wk(name, dir, "rolled"),
+    wk(`${name}+hint`, dir, "hinted"),
+  ];
+  const variants = [
+    tint("tint", "rolled"),
+    tint("tint+hint", "hinted"),
+    tint("tint manual", "manual"),
+    ...wkPair("webkit", "webkit"),
+    wk("webkit manual", "webkit", "manual"),
+    ...wkPair("webkit no counter", "webkit-nocounter"),
+    ...wkPair("webkit older", "webkit-older"),
+  ];
+  return manifestJson(variants);
+}
+
 function u32Manifest(n: number): string {
   const variants = ["rolled", "hinted"].map(file =>
     variant(`u32 folded ${file}`, `naga-u32/n${n}-${file}`, wgpu),
@@ -210,6 +297,7 @@ function e2eManifest(n: number): string {
     ...["rolled", "manual"].flatMap(style => [
       variant(`n${n} tint ${style}`, `tint-renamed/n${n}-${style}`, dawn),
       variant(`n${n} naga ${style}`, `naga/n${n}-${style}`, wgpu),
+      { name: `n${n} webkit ${style}`, source: `webkit/n${n}-${style}.metal`, ...webkit },
     ]),
   ];
   return manifestJson(variants);

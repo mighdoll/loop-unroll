@@ -1,6 +1,8 @@
-variant         front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
-n8 hand for         4.46     7.65    1050  5b1a8f42      0.756    0.755    0.757    ref  0
-n8 tint rolled      6.67     8.79    1166  2c1226ce      0.789    0.789    0.790    yes  0.00195
-n8 naga rolled      7.57    11.08    3196  4705fa5d     12.041   12.012   12.482    yes  0.0022
-n8 tint manual      6.74     8.36    1188  4df84a46      0.781    0.780    0.781    yes  0.00195
-n8 naga manual      6.55     8.63    1204  807ae6ae      0.769    0.768    0.773    yes  0
+variant           front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
+n8 hand for          10.89     8.11    1050  5b1a8f42      0.756    0.755    0.756    ref  0
+n8 tint rolled        7.09     9.12    1166  2c1226ce      0.789    0.789    0.791    yes  0.00195
+n8 naga rolled        7.58    11.12    3196  4705fa5d     12.103   12.016   12.455    yes  0.0022
+n8 webkit rolled     10.17    12.21    2532  2e457ce3      1.312    1.310    1.328    yes  0.0022
+n8 tint manual        7.01     8.48    1188  4df84a46      0.780    0.780    0.815    yes  0.00195
+n8 naga manual        6.50     8.69    1204  807ae6ae      0.764    0.764    0.766    yes  0
+n8 webkit manual      9.63     8.46    1198  9312dc6d      0.797    0.796    0.799    yes  0.00195
