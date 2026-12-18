@@ -1,5 +1,5 @@
 import { kuwaharaParams, kuwaharaWgsl } from "./Kuwahara.ts";
-import { counted, type Style } from "./Loops.ts";
+import { counted, type LoopForm, type Style } from "./Loops.ts";
 import { type Pixels, structureTensor, testImage } from "./TestImage.ts";
 
 /** A compute shader that can be written in each style. It writes to a storage
@@ -21,7 +21,8 @@ export const threadPeriod = 65536;
 export const workgroupSize = 64;
 
 export const kernels: Kernel[] = [
-  ...[4, 8, 16, 32].map(arrayKernel),
+  ...[4, 8, 16, 32].map(n => arrayKernel(n)),
+  arrayKernel(8, "while"),
   { id: "filter-8", label: "Image filter, 8 sectors", params: new Uint32Array([6]), wgsl: filterWgsl },
   {
     id: "kuwahara",
@@ -50,8 +51,12 @@ function kuwaharaImages(): [Pixels, Pixels] {
 }
 
 /** Accumulates into two arrays indexed by the loop variable, which is the
- *  pattern that some compilers handle badly when they don't unroll. */
-function arrayKernel(n: number): Kernel {
+ *  pattern that some compilers handle badly when they don't unroll.
+ *
+ *  With `form` "while", Tint can't prove the loops finite, so it adds a loop
+ *  counter to each, as naga and WebKit do to every loop. Chrome's times for
+ *  that kernel and for the `for` kernel then show what a counter costs. */
+function arrayKernel(n: number, form: LoopForm = "for"): Kernel {
   const accumulate = `
     let q = v.x * f32(i) + v.y;
     w[i] += q * q;
@@ -62,13 +67,15 @@ function arrayKernel(n: number): Kernel {
   var c: array<vec4f, ${n}>;
   for (var s = 0u; s < size; s++) {
     let v = src[(id + s) & ${threadPeriod - 1}u];
-    ${counted(style, n, accumulate)}
+    ${counted(style, n, accumulate, form)}
   }
   var r = vec4f(0.0);
-  ${counted(style, n, "r += c[i] / max(w[i], 1e-5);")}
+  ${counted(style, n, "r += c[i] / max(w[i], 1e-5);", form)}
   dst[id] = r;
 }`;
-  return { id: `array-${n}`, label: `Small arrays, ${n} iterations`, params: new Uint32Array([64]), wgsl };
+  const id = form === "for" ? `array-${n}` : `while-${n}`;
+  const label = form === "for" ? `Small arrays, ${n} iterations` : `Small arrays, ${n} iterations, while loops`;
+  return { id, label, params: new Uint32Array([64]), wgsl };
 }
 
 /** An edge preserving filter in the style of Kuwahara. It averages the pixels

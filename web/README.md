@@ -28,6 +28,7 @@ https, except on localhost.
 | Shader         | What it tests                                                     |
 | -------------- | ----------------------------------------------------------------- |
 | `array-4` to `array-32` | a small loop body that indexes two arrays, at 4 sizes    |
+| `while-8`      | `array-8` with its loops written as `while`, which makes Chrome add a loop counter |
 | `filter-8`     | a larger loop body, in an edge preserving image filter            |
 | `kuwahara`     | the Blender shader that [a post](https://aras-p.info/blog/2026/10/05/Unroll-a-loop-make-shader-10x-faster/) made 10x faster by unrolling |
 | `noise-8`      | a loop with no arrays, where unrolling should matter little       |
