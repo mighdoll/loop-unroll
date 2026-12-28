@@ -36,8 +36,8 @@ These are the speedups from unrolling in WGSL with `let`.
 
 ## Why loops are slow in Chrome on Android
 
-Chrome changes every branch in a shader for Arm GPUs, and that probably stops
-the driver from unrolling loops. Since December 2026, Dawn combines each `if`
+Chrome changes every branch in a shader for Arm GPUs, and that stops the driver
+from unrolling loops. Since December 2026, Dawn combines each `if`
 and `switch` condition with a zero that it passes in at run time, to avoid a bug
 in Arm's compiler (Dawn commit `dc8b9ca86b`). A loop's exit test is one of these
 conditions. `i < 8` becomes `(i < 8) != (zero != 0)`, so the compiler can't tell
@@ -53,8 +53,8 @@ how many times the loop runs.
   Chrome 160.
 - They haven't been narrowed, as of Dawn `5dab2ad9bf` on 2026-12-16. Comments in
   the source say to limit them to old drivers once the drivers are fixed.
-- A hint is unlikely to help, because a compiler can't fully unroll a loop of
-  unknown length. Mesa's AMD driver unrolls all of these loops without the
+- A hint doesn't help. Arm's driver on the Pixel ignores it, with or without the
+  guards. Mesa's AMD driver unrolls all of these loops without the
   guards. With them it unrolls none, and a hint changes nothing
   ([details](../../native-vulkan/README.md#control-flow-guards)). naga's loop
   counter causes a similar problem on Metal.
@@ -62,8 +62,12 @@ how many times the loop runs.
   some that it adds itself later. So Tint could unroll a loop before it adds
   them.
 
-The results here don't prove the cause. A test that does is to run the page
-again with Chrome started with
+A native Vulkan test on a Pixel 6a shows the guards' effect on Arm's driver
+([details](../../native-vulkan/README.md#on-a-pixel-6a)). It ran SPIR-V from
+Chrome 160's version of Tint with and without the guards. With them, three of
+the four kernels tested take 20 to 77 times as long, and without them the driver
+unrolls those loops by itself. To confirm it in Chrome, run the page again with
+Chrome started with
 `--disable-dawn-features=vulkan_guard_control_flow_conditions`.
 
 ## Chrome and Firefox on Windows

@@ -19,7 +19,7 @@ The answer depends on the compiler that each platform uses.
 | Platform and compiler | Unrolls by itself? | Respects a hint? |
 | --- | --- | --- |
 | Apple, Metal | only small loops | yes in Tint's and WebKit's code, no in naga's |
-| Android, Arm's driver | not in Chrome, on the one phone tested | not tested, but unlikely in Chrome |
+| Android, Arm's driver | not in Chrome, on the one phone tested | no, on the one phone tested |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
 | Windows, NVIDIA's driver | in Chrome but not in Firefox, on the one laptop tested | not tested |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
@@ -45,10 +45,11 @@ is part of WebKit.
   WebKit adds a counter to every loop, and on recent Apple GPUs the compiler
   has to keep it in each unrolled copy. A hinted loop then takes 1.7 to 1.9
   times as long as a loop unrolled in WGSL.
-- A hint passed to the driver is unlikely to work in Chrome on phones with Arm
-  GPUs, and soon on phones with Qualcomm GPUs. Chrome guards every branch there,
-  which hides a loop's length. In a test on Mesa, the same guards stopped the
-  driver from unrolling, with or without a hint.
+- Chrome guards every branch on phones with Arm GPUs, and soon on phones with
+  Qualcomm GPUs, which hides a loop's length. On a Pixel 6a, the guards stop
+  Arm's driver from unrolling loops that it otherwise unrolls, and make them 20
+  to 77 times as slow. The driver ignores a hint, with or without the guards.
+  Mesa's AMD driver acts on hints, but not on guarded loops.
 
 So unrolling in source is the more dependable choice. It works today in every
 browser, and it helps a lot where the compiler doesn't unroll by itself. Where
@@ -123,9 +124,11 @@ These are speedups from the same page on other devices.
 
 Chrome for Android makes loops hard to unroll on Arm GPUs, and soon on Qualcomm
 GPUs. To avoid a driver bug, it combines each branch condition, including a
-loop's exit test, with a value that the compiler can't predict. That probably
-explains the Pixel's slow loops. [native-vulkan](native-vulkan/README.md#control-flow-guards)
-has a test of these guards on Mesa.
+loop's exit test, with a value that the compiler can't predict. That explains
+the Pixel's slow loops. A [native Vulkan
+test](native-vulkan/README.md#on-a-pixel-6a) on the phone ran the shaders with
+and without these guards, and without them Arm's driver unrolls the loops by
+itself.
 
 Details are in [web/results](web/results/README.md).
 
@@ -286,8 +289,8 @@ runs in any browser with WebGPU and gives results to copy.
 
 The page can't test a hint, because WGSL has none. A
 [native Vulkan program](native-vulkan/README.md) for Windows, Linux, and Android
-shows whether a driver acts on SPIR-V's `Unroll`. It has run on a software
-Vulkan driver, but not on a real GPU yet.
+shows whether a driver acts on SPIR-V's `Unroll`. The one real GPU that it has
+run on is a [Pixel 6a's](native-vulkan/README.md#on-a-pixel-6a).
 
 To time the WGSL kernels through Dawn without a browser, you need Node 24. The
 `webgpu` package includes Dawn builds for macOS, and for Linux and Windows on

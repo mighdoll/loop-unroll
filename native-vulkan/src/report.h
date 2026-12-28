@@ -17,6 +17,9 @@
  * in. */
 typedef enum { SET_TINT, SET_ARM, SET_ARM_NOGUARD, SET_RECONV, SET_NAGA, SET_COUNT } Set;
 
+/* the PCI vendor ID of Arm's GPUs */
+enum { armVendor = 0x13b5 };
+
 /* the directories under spv/ */
 extern const char *const setDirs[SET_COUNT];
 /* the file name endings in spv/, by Variant */

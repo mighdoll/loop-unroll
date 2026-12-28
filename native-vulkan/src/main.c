@@ -273,6 +273,15 @@ static void prepare_set(Gpu *g, const Bindings *b, const Kernel *k, Set s, SetRe
     snprintf(sr->note, sizeof sr->note, "skipped with --no-naga");
     return;
   }
+  // Arm's compiler crashes on a texture passed as a function parameter (seen
+  // with driver r54p3), which would end the run. The Arm sets have none,
+  // because Dawn works around it there. naga passes a pointer to the texture,
+  // which hasn't been tried.
+  int isArmSet = s == SET_ARM || s == SET_ARM_NOGUARD;
+  if (k->usesImages && !isArmSet && g->device->props.vendorID == armVendor) {
+    snprintf(sr->note, sizeof sr->note, "its texture parameter can crash Arm's compiler");
+    return;
+  }
   for (int v = 0; v < VARIANT_COUNT; v++) {
     VariantResult *vr = &sr->v[v];
     vr->module = spirv_module(setDirs[s], k->id, variantFiles[v]);
@@ -332,8 +341,16 @@ static void time_sets(Gpu *g, Report *r, SetResult **sets, int count) {
   for (int i = 0; i < n; i++) owners[i]->time = timings[i];
 }
 
-/* Compares every variant's output with Tint's loop, over as many threads as
- * the smallest calibrated pass, so that a slow GPU's check stays short. */
+/* @return the set whose loop is the reference for outputs and the clock:
+ * Tint's, or the Arm set without guards where Tint's didn't run */
+static SetResult *reference_set(KernelResult *kr) {
+  SetResult *tint = &kr->sets[SET_TINT];
+  return tint->ran ? tint : &kr->sets[SET_ARM_NOGUARD];
+}
+
+/* Compares every variant's output with the reference set's loop, over as many
+ * threads as the smallest calibrated pass, so that a slow GPU's check stays
+ * short. */
 static void check_outputs(Gpu *g, KernelResult *kr) {
   uint32_t workgroups = THREAD_PERIOD / WORKGROUP_SIZE;
   for (int s = 0; s < SET_COUNT; s++) {
@@ -348,7 +365,7 @@ static void check_outputs(Gpu *g, KernelResult *kr) {
   size_t count = (size_t)kr->checkedThreads * 4;
   float *reference = xcalloc(THREAD_PERIOD * 4, sizeof(float));
   float *out = xcalloc(THREAD_PERIOD * 4, sizeof(float));
-  bench_output(g, &kr->sets[SET_TINT].v[VARIANT_LOOP].run, workgroups, reference);
+  bench_output(g, &reference_set(kr)->v[VARIANT_LOOP].run, workgroups, reference);
   for (int s = 0; s < SET_COUNT; s++) {
     for (int v = 0; v < VARIANT_COUNT; v++) {
       VariantResult *vr = &kr->sets[s].v[v];
@@ -417,9 +434,9 @@ static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
   }
   Bindings b = gpu_bind(g, k);
   for (int s = 0; s < SET_COUNT; s++) prepare_set(g, &b, k, s, &kr->sets[s], o);
-  SetResult *tint = &kr->sets[SET_TINT];
-  if (!tint->ran) {
-    snprintf(kr->skipped, sizeof kr->skipped, "%s", tint->note);
+  SetResult *reference = reference_set(kr);
+  if (!reference->ran) {
+    snprintf(kr->skipped, sizeof kr->skipped, "%s", reference->note);
     printf("skipped: %s\n", kr->skipped);
     for (int s = 0; s < SET_COUNT; s++) free_set(g, &kr->sets[s]);
     gpu_unbind(g, &b);
@@ -428,7 +445,7 @@ static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
   printf("compiled");
   fflush(stdout);
   if (!o->compileOnly) {
-    if (!r->clock.name) r->clock = bench_clock(g, tint->v[VARIANT_LOOP].run, o->timestamps);
+    if (!r->clock.name) r->clock = bench_clock(g, reference->v[VARIANT_LOOP].run, o->timestamps);
     // The guarded set and its control take turns, so that their loops'
     // times compare.
     Set order[SET_COUNT];
@@ -448,9 +465,9 @@ static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
   for (int s = 0; s < SET_COUNT; s++) {
     if (kr->sets[s].ran) judge(g, &kr->sets[s], o->compileOnly);
   }
-  if (kr->sets[SET_RECONV].ran) {
+  if (kr->sets[SET_TINT].ran && kr->sets[SET_RECONV].ran) {
     kr->reconvergenceLoopCode =
-        compare_statistics(&tint->v[VARIANT_LOOP].compiled.stats,
+        compare_statistics(&kr->sets[SET_TINT].v[VARIANT_LOOP].compiled.stats,
                            &kr->sets[SET_RECONV].v[VARIANT_LOOP].compiled.stats);
   }
   release(g, kr);

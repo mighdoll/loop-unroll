@@ -58,8 +58,22 @@ Outcome conclude(const Measured m[VARIANT_COUNT]) {
     if (gain == SPEED_UNCLEAR) return OUTCOME_UNCLEAR;
   }
   if (dontUnroll == CHANGE_YES) return OUTCOME_ALREADY_UNROLLS;
+  // The same code as the `let` variant means that the loop is gone, even on a
+  // driver that ignores DontUnroll, such as Arm's.
+  if (m[VARIANT_LET].present && m[VARIANT_LET].code == CODE_SAME) return OUTCOME_ALREADY_UNROLLS;
   if (dontUnroll == CHANGE_NO) return OUTCOME_NO_DIFFERENCE;
   return OUTCOME_UNCLEAR;
+}
+
+/* @return whether only the control's loop is unrolled, on a driver that
+ * ignores DontUnroll, by comparing each loop with its `let` variant */
+static int only_control_matches_let(const Measured guarded[VARIANT_COUNT],
+                                    const Measured control[VARIANT_COUNT]) {
+  if (!guarded[VARIANT_LET].present || !control[VARIANT_LET].present) return 0;
+  Timing loop = guarded[VARIANT_LOOP].time;
+  return changed(&control[VARIANT_LOOP], &control[VARIANT_LET]) == CHANGE_NO &&
+         speed_compare(loop, guarded[VARIANT_LET].time) == SPEED_FASTER &&
+         speed_compare(loop, control[VARIANT_LOOP].time) == SPEED_FASTER;
 }
 
 GuardEffect guard_effect(const Measured guarded[VARIANT_COUNT],
@@ -75,6 +89,10 @@ GuardEffect guard_effect(const Measured guarded[VARIANT_COUNT],
   Change guardedUnroll = changed(&guarded[VARIANT_LOOP], &guarded[VARIANT_UNROLL]);
   Change controlUnroll = changed(&control[VARIANT_LOOP], &control[VARIANT_UNROLL]);
   if (controlDont == CHANGE_YES && guardedDont == CHANGE_NO) return GUARDS_STOP_UNROLLING;
+  if (controlDont == CHANGE_NO && guardedDont == CHANGE_NO &&
+      only_control_matches_let(guarded, control)) {
+    return GUARDS_STOP_UNROLLING;
+  }
   if (controlUnroll == CHANGE_YES && guardedUnroll == CHANGE_NO) return GUARDS_STOP_HINT;
   Change all[] = {guardedDont, controlDont, guardedUnroll, controlUnroll};
   for (int i = 0; i < 4; i++) {
@@ -110,6 +128,14 @@ void guard_explain(GuardEffect effect, const Measured guarded[VARIANT_COUNT],
   let_clause(guarded, numbers, sizeof numbers);
   switch (effect) {
     case GUARDS_STOP_UNROLLING:
+      if (changed(&control[VARIANT_LOOP], &control[VARIANT_DONT_UNROLL]) == CHANGE_NO) {
+        snprintf(out, size,
+                 "The guards stop the driver from unrolling this loop by itself. Without "
+                 "them the loop matches the version unrolled in WGSL (%.2fx), and with them "
+                 "it's slower. %s.",
+                 speedup(control, VARIANT_LET), numbers);
+        break;
+      }
       snprintf(out, size,
                "The guards stop the driver from unrolling this loop by itself. Without them "
                "DontUnroll changes the loop (%.2fx), and with them it doesn't (%.2fx). %s.",
@@ -236,6 +262,13 @@ void outcome_explain(Outcome outcome, const Measured m[VARIANT_COUNT], char *out
       break;
     }
     case OUTCOME_ALREADY_UNROLLS:
+      if (changed(&m[VARIANT_LOOP], &m[VARIANT_DONT_UNROLL]) != CHANGE_YES) {
+        snprintf(out, size,
+                 "The driver already unrolls this loop, to the same code as unrolling in "
+                 "WGSL. Unroll doesn't change it, and DontUnroll doesn't stop it (%s).",
+                 speeds);
+        break;
+      }
       snprintf(out, size,
                "The driver already unrolls this loop. Unroll changes nothing, but "
                "DontUnroll does (%s).",

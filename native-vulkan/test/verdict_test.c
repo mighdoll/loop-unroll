@@ -84,6 +84,15 @@ static void test_already_unrolls(void) {
   EXPECT(conclude(m) == OUTCOME_ALREADY_UNROLLS);
 }
 
+static void test_already_unrolls_ignoring_hints(void) {
+  // array-8 without guards on a Mali-G78, whose driver ignores both hints.
+  Measured m[VARIANT_COUNT];
+  variants(m, 12.78, 12.79, 12.78, 12.84);
+  for (int v = VARIANT_UNROLL; v < VARIANT_COUNT; v++) m[v].code = CODE_SAME;
+  EXPECT(conclude(m) == OUTCOME_ALREADY_UNROLLS);
+  EXPECT(strstr(explain(m), "DontUnroll doesn't stop it") != NULL);
+}
+
 static void test_ignored(void) {
   Measured m[VARIANT_COUNT];
   variants(m, 10, 10, 10, 1);
@@ -185,16 +194,41 @@ static void test_guard_effect(void) {
   EXPECT(guard_effect(guarded, control) == GUARDS_UNCLEAR);
 }
 
+static void test_guard_effect_ignoring_hints(void) {
+  // array-8 on a Mali-G78, whose driver ignores both hints.
+  Measured guarded[VARIANT_COUNT], control[VARIANT_COUNT];
+  variants(guarded, 985, 1010, 1000, 13.3);
+  variants(control, 12.78, 12.79, 12.78, 12.84);
+  for (int v = VARIANT_UNROLL; v < VARIANT_COUNT; v++) {
+    guarded[v].code = v == VARIANT_LET ? CODE_DIFFERENT : CODE_SAME;
+    control[v].code = CODE_SAME;
+  }
+  EXPECT(guard_effect(guarded, control) == GUARDS_STOP_UNROLLING);
+  char text[600];
+  guard_explain(guard_effect(guarded, control), guarded, control, text, sizeof text);
+  EXPECT(strstr(text, "matches the version unrolled in WGSL") != NULL);
+
+  // array-32 there, where unrolling gains nothing.
+  variants(guarded, 2675, 2552, 2579, 2987);
+  variants(control, 2844, 3093, 3146, 3063);
+  for (int v = VARIANT_UNROLL; v < VARIANT_COUNT; v++) {
+    guarded[v].code = control[v].code = v == VARIANT_LET ? CODE_DIFFERENT : CODE_SAME;
+  }
+  EXPECT(guard_effect(guarded, control) == GUARDS_SAME);
+}
+
 int main(void) {
   test_speed_compare();
   test_acted();
   test_already_unrolls();
+  test_already_unrolls_ignoring_hints();
   test_ignored();
   test_no_gain();
   test_no_difference();
   test_unclear();
   test_bad_output();
   test_guard_effect();
+  test_guard_effect_ignoring_hints();
   if (failures) return 1;
   printf("verdict tests passed\n");
   return 0;

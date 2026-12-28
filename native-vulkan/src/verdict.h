@@ -62,9 +62,12 @@ typedef enum {
   GUARDS_OTHER
 } GuardEffect;
 
-/* @return GUARDS_STOP_UNROLLING if DontUnroll changes the control's loop and
- * not the guarded loop, so that the driver unrolls only the control by
- * itself, GUARDS_STOP_HINT if Unroll changes only the control's loop,
+/* @return GUARDS_STOP_UNROLLING if the driver unrolls only the control by
+ * itself. That's so if DontUnroll changes the control's loop and not the
+ * guarded loop, or, on a driver that ignores DontUnroll, if the control's
+ * loop matches its `let` variant and the guarded loop is slower than both its
+ * own `let` variant and the control's loop.
+ * @return GUARDS_STOP_HINT if Unroll changes only the control's loop,
  * GUARDS_SAME if each hint changes both loops or neither, GUARDS_UNCLEAR if
  * an output differs or a change is unclear, and GUARDS_OTHER otherwise
  * @param guarded the guarded set's variants, by Variant

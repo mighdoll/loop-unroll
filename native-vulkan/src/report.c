@@ -16,7 +16,6 @@ static const char *const setTitles[SET_COUNT] = {
 static const char *const setNames[SET_COUNT] = {
     "Tint", "Tint for Arm GPUs, with guards", "Tint for Arm GPUs, without guards",
     "Tint with maximal reconvergence", "naga"};
-enum { armVendor = 0x13b5 };
 static const char *const variantNames[VARIANT_COUNT] = {"loop", "Unroll", "DontUnroll",
                                                         "WGSL let"};
 enum { width = 78, indent = 10 };

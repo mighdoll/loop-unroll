@@ -68,8 +68,8 @@ version with Vulkan 1.1.
 The rest of this README is for developers. The program has been run on Mesa's
 lavapipe, a Vulkan driver that runs on the CPU, as a Linux arm64 build and as
 the Windows build under Wine. It has compiled every shader on Mesa's RADV
-driver through drm-shim. The Android programs are built, but they haven't run
-on a phone, and the program hasn't run on a real GPU.
+driver through drm-shim. The arm64 Android build has run on one real GPU, in a
+[Pixel 6a](#on-a-pixel-6a), where an earlier version crashed partway.
 
 ### What it measures
 
@@ -99,7 +99,8 @@ The variants come in five sets of SPIR-V:
   `VK_KHR_shader_maximal_reconvergence`
 
 For each set and kernel, the program compiles the variants, checks that each
-variant's output matches Tint's loop, times them, and concludes what the
+variant's output matches Tint's loop (the loop of the set without guards, for
+the Kuwahara kernel on an Arm GPU), times them, and concludes what the
 driver did with the hint. On an Arm GPU, the report shows the set for Arm GPUs
 first. A run takes 37 seconds on lavapipe.
 
@@ -159,6 +160,47 @@ that it differs only in them. The program times the two sets together, taking
 turns, so that their loops' times compare. `spirv/hint.py` is
 `experiments/spirv/hint.py`, changed to find the exit test inside a guard.
 
+#### On a Pixel 6a
+
+On a Pixel 6a, the guards stop Arm's driver from unrolling loops. The phone has
+a Mali-G78 GPU with driver r54p3. Without the guards, the driver compiles the
+loops of array-8, array-16, and filter-8 to the same code as the versions
+unrolled in WGSL, by its statistics. With them, those loops take 20 to 77 times
+as long. These are ms per million threads, from
+[the report](results/pixel-6a.txt).
+
+| kernel | guarded loop | guarded `let` | unguarded loop | unguarded `let` | guards' slowdown |
+| --- | --: | --: | --: | --: | --: |
+| array-8 | 985 | 13.3 | 12.8 | 12.8 | 77x |
+| array-16 | 2985 | 148 | 146 | 147 | 20x |
+| array-32 | 2675 | 2987 | 2844 | 3063 | 0.94x |
+| filter-8 | 2435 | 145 | 97.3 | 98.5 | 25x |
+
+- The driver ignores both hints. In every set, `Unroll` and `DontUnroll` leave
+  the loop's code unchanged, so a hint can't undo the guards' effect.
+- Unrolling array-32 gains nothing, with the guards or without. Its unrolled
+  code spills about 490 bytes of registers to memory.
+- naga's loops are as slow as the guarded ones, and unrolling them in WGSL makes
+  array-8 82x, array-16 19x, and filter-8 18x faster. So loops are likely to be
+  slow in Firefox on this phone too.
+- Maximal reconvergence also stops the driver from unrolling Tint's loops, even
+  without the guards. Chrome leaves that mode off (see
+  [Maximal reconvergence](#maximal-reconvergence)).
+
+The run ended with a crash inside Arm's compiler as it compiled the Kuwahara
+kernel, so that kernel, noise-8, and array-64 have no results. Tint's modules
+for GPUs without the guards pass a texture as a function parameter, and the
+compiler reads a null pointer there. Dawn avoids that on Arm GPUs, with its
+toggle VulkanDirectVariableAccessTransformHandle. The program now runs only the
+two sets for Arm GPUs for the Kuwahara kernel on an Arm GPU. naga's modules
+pass a pointer to the texture. They are skipped too, though nobody has tried
+them.
+
+The report's conclusions are from before the program could recognize a driver
+that unrolls loops and ignores `DontUnroll`. It says "no change" in the `guards`
+column and "no difference" for the unguarded loops, where the program would now
+say "stop unroll" and "already unrolls" for array-8, array-16, and filter-8.
+
 #### On RADV
 
 On Mesa's RADV driver for AMD GPUs, through drm-shim, the guards stop the
@@ -212,7 +254,8 @@ added, and `generate.sh` fails if the two differ in anything else. The program
 enables the extension and its feature when the device has them, and the report
 says when it doesn't. The set's table has a `change` column that says whether
 the mode changes each kernel's conclusion. In experiments/spirv, the mode
-changed no compiled code on any of the ten AMD and Intel targets.
+changed no compiled code on any of the ten AMD and Intel targets. On a
+[Pixel 6a](#on-a-pixel-6a) it stops the driver from unrolling loops.
 
 ### Conclusions
 
@@ -241,8 +284,9 @@ differs". Otherwise the first three columns decide.
 | changes nothing | faster | changes the loop, or unclear | hint didn't help |
 | changes nothing | unclear | any | unclear |
 | changes nothing | about as fast, slower, or absent | changes the loop | already unrolls |
-| changes nothing | about as fast, slower, or absent | changes nothing | no difference |
-| changes nothing | about as fast, slower, or absent | unclear | unclear |
+| changes nothing | about as fast or slower, with the same code | changes nothing, or unclear | already unrolls |
+| changes nothing | about as fast or slower, without the same code, or absent | changes nothing | no difference |
+| changes nothing | about as fast or slower, without the same code, or absent | unclear | unclear |
 
 On lavapipe, naga's array, filter, and Kuwahara kernels give "hint didn't
 help". Mesa unrolls naga's loops by itself, and DontUnroll stops it, but it
@@ -255,11 +299,15 @@ what the hints change in each. The first of these rules that applies decides.
 2. If `DontUnroll` changes the control's loop and not the guarded loop, it's
    "stop unroll": the driver unrolls the loop by itself only without the
    guards.
-3. If `Unroll` changes the control's loop and not the guarded loop, it's
+3. If `DontUnroll` changes neither loop, it's also "stop unroll" when the
+   control's loop matches its version unrolled in WGSL, and the guarded loop is
+   slower than both its own unrolled version and the control's loop. This finds
+   the guards' effect on a driver that ignores `DontUnroll`, such as Arm's.
+4. If `Unroll` changes the control's loop and not the guarded loop, it's
    "stop hint".
-4. If whether a hint changes either loop is unclear, it's "unclear".
-5. If each hint changes both loops or neither, it's "no change".
-6. Otherwise it's "changed".
+5. If whether a hint changes either loop is unclear, it's "unclear".
+6. If each hint changes both loops or neither, it's "no change".
+7. Otherwise it's "changed".
 
 The sentence for each kernel also gives how much slower the guards make the
 loop, and what `Unroll` and unrolling in WGSL do to the guarded loop.
@@ -399,6 +447,7 @@ for it, but it hasn't been built or run there.
 - `src/vk.c` loads Vulkan, `src/platform.c` holds what differs between
   operating systems, and `src/spirv.c` reads SPIR-V.
 - `embed.sh` turns `spv/` into C.
+- `results/` has the reports from other people's devices, unchanged.
 - `spirv/generate.sh` and `spirv/generate-arm.sh` write `spv/`, with the
   generators `spirv/tint-spv.cc`, `spirv/tint-arm-spv.cc`, and
   `spirv/naga-spv/`. `spirv/hint.py` sets the hints in the sets for Arm GPUs,
