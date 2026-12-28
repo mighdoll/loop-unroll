@@ -1,14 +1,11 @@
 import { benchFeatures, type KernelResult, runBench } from "./src/Bench.ts";
 import { kernels } from "./src/Kernels.ts";
+import { byId, describeMachine, requestAdapter, showReport, showStatus } from "./src/Page.ts";
 import { formatMs, reportText, speedup } from "./src/Report.ts";
 
 const runButton = byId<HTMLButtonElement>("run");
-const copyButton = byId<HTMLButtonElement>("copy");
-const report = byId<HTMLTextAreaElement>("report");
-const status = byId("status");
 
 runButton.addEventListener("click", run);
-copyButton.addEventListener("click", copyReport);
 
 async function run(): Promise<void> {
   runButton.disabled = true;
@@ -26,9 +23,7 @@ async function run(): Promise<void> {
 }
 
 async function runAndShow(): Promise<void> {
-  if (!navigator.gpu) throw new Error("This browser doesn't support WebGPU.");
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
-  if (!adapter) throw new Error("WebGPU is available, but no GPU was found.");
+  const adapter = await requestAdapter();
   const device = await adapter.requestDevice({ requiredFeatures: benchFeatures(adapter) });
   const lost = device.lost.then(info => {
     throw new Error(`The GPU stopped responding, so the test ended. ${info.message}`);
@@ -37,17 +32,8 @@ async function runAndShow(): Promise<void> {
     showStatus(`Testing ${Math.min(done + 1, total)} of ${total}: ${label}`);
   const bench = await Promise.race([runBench(device, kernels, { onProgress }), lost]);
 
-  const { vendor, architecture, device: model, description } = adapter.info;
-  const machine = {
-    name: byId<HTMLInputElement>("machine").value.trim(),
-    // Safari repeats the vendor in every field.
-    adapter: [...new Set([vendor, architecture, model, description])].filter(Boolean).join(" "),
-    userAgent: navigator.userAgent,
-  };
   byId("rows").replaceChildren(...bench.results.map(resultRow));
-  report.value = reportText(bench, machine);
-  copyButton.textContent = "Copy results";
-  byId("results").hidden = false;
+  showReport(reportText(bench, describeMachine(adapter)));
 }
 
 function resultRow(result: KernelResult): HTMLTableRowElement {
@@ -58,26 +44,4 @@ function resultRow(result: KernelResult): HTMLTableRowElement {
     row.insertCell().textContent = text;
   }
   return row;
-}
-
-async function copyReport(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(report.value);
-    copyButton.textContent = "Copied";
-  } catch {
-    // Clipboard access needs https or permission, so leave the text selected.
-    report.select();
-    copyButton.textContent = "Press copy on your keyboard";
-  }
-}
-
-function showStatus(text: string, isError = false): void {
-  status.textContent = text;
-  status.classList.toggle("error", isError);
-}
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`missing element: ${id}`);
-  return element as T;
 }

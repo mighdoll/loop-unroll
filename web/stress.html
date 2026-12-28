@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>When does unrolling a loop stop helping?</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>When does unrolling a loop stop helping?</h1>
+      <p>
+        Unrolling a long loop can make a shader slow to compile, slow to run, or too big for the
+        GPU's driver. This page unrolls loops of 8 to 256 iterations, and records compile times,
+        speed, and failures.
+      </p>
+      <p>
+        <strong>It can crash the browser tab, or freeze the screen for a moment, so save your work
+        first.</strong> If the page closes, open it again to see the results so far and continue.
+        The test takes under a minute on a fast machine, and longer on a phone. Keep this tab
+        visible while it runs. Nothing is uploaded.
+      </p>
+
+      <label for="machine">GPU or device, if you know it (some browsers hide it)</label>
+      <input id="machine" type="text" placeholder="For example, RTX 4070 or Pixel 9" autocomplete="off" />
+      <button id="run" type="button">Run</button>
+      <p id="status" role="status"></p>
+
+      <section id="results" hidden>
+        <h2>Results</h2>
+        <div class="scroll">
+          <table class="wrap">
+            <thead>
+              <tr>
+                <th scope="col">Loop body</th>
+                <th scope="col">Iterations</th>
+                <th scope="col">Speedup</th>
+                <th scope="col">Loop</th>
+                <th scope="col">Unrolled</th>
+                <th scope="col">Compile loop</th>
+                <th scope="col">Compile unrolled</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="note">
+          Run times are GPU milliseconds per million threads. Compile times are milliseconds to
+          create the pipeline, plus milliseconds for a first small dispatch, because some drivers
+          finish compiling then. After a failure, the test skips longer loops with the same body.
+        </p>
+        <h2>Share</h2>
+        <p>Paste this where you found the link. It includes your GPU and browser version.</p>
+        <textarea id="report" readonly rows="16" aria-label="Results as text"></textarea>
+        <button id="copy" type="button">Copy results</button>
+      </section>
+      <footer class="note">
+        The <a href="./">main test</a> compares shorter loops, including one from Blender. The
+        <a href="./source.tar.gz" download>source code</a> has the licenses.
+      </footer>
+    </main>
+    <script type="module" src="./stress.ts"></script>
+  </body>
+</html>

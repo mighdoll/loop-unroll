@@ -34,16 +34,34 @@ export const kernels: Kernel[] = [
   { id: "noise-8", label: "Noise, 8 octaves, no arrays", params: new Uint32Array([16]), wgsl: noiseWgsl },
 ];
 
-const header = `
+export const header = `
 @group(0) @binding(0) var<storage, read> src: array<vec4f>;
 @group(0) @binding(1) var<storage, read_write> dst: array<vec4f>;
 @group(0) @binding(2) var<uniform> size: u32;
 `;
 
-const entry = `
+export const entry = `
 @compute @workgroup_size(${workgroupSize})
 fn main(@builtin(global_invocation_id) gid: vec3u) {
   let id = gid.x & ${threadPeriod - 1}u;`;
+
+/** Value noise in [0, 1], as WGSL functions. */
+export const noiseFunctions = `
+fn hash(p: vec2f) -> f32 {
+  let q = fract(p * vec2f(0.1031, 0.1030));
+  let r = q + dot(q, q.yx + 33.33);
+  return fract((r.x + r.y) * r.x);
+}
+
+fn noise(p: vec2f) -> f32 {
+  let cell = floor(p);
+  let f = fract(p);
+  let u = f * f * (3.0 - 2.0 * f);
+  let top = mix(hash(cell), hash(cell + vec2f(1.0, 0.0)), u.x);
+  let bottom = mix(hash(cell + vec2f(0.0, 1.0)), hash(cell + vec2f(1.0, 1.0)), u.x);
+  return mix(top, bottom, u.y);
+}
+`;
 
 function kuwaharaImages(): [Pixels, Pixels] {
   const image = testImage();
@@ -143,22 +161,7 @@ function noiseWgsl(style: Style): string {
   const octave = `
       let scale = f32(1u << u32(i));
       sum += noise(p * scale + f32(i) * 17.0) / scale;`;
-  return `${header}
-fn hash(p: vec2f) -> f32 {
-  let q = fract(p * vec2f(0.1031, 0.1030));
-  let r = q + dot(q, q.yx + 33.33);
-  return fract((r.x + r.y) * r.x);
-}
-
-fn noise(p: vec2f) -> f32 {
-  let cell = floor(p);
-  let f = fract(p);
-  let u = f * f * (3.0 - 2.0 * f);
-  let top = mix(hash(cell), hash(cell + vec2f(1.0, 0.0)), u.x);
-  let bottom = mix(hash(cell + vec2f(0.0, 1.0)), hash(cell + vec2f(1.0, 1.0)), u.x);
-  return mix(top, bottom, u.y);
-}
-${entry}
+  return `${header}${noiseFunctions}${entry}
   var sum = 0.0;
   for (var s = 0u; s < size; s++) {
     let p = src[(id + s) & ${threadPeriod - 1}u].xy * 4.0;

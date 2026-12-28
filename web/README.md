@@ -41,6 +41,22 @@ licensed GPL-2.0-or-later. On three 256x256 crops of the test image in
 [experiments/kuwahara](../experiments/kuwahara/README.md), its output matches
 the Metal port there to within 0.0001. The page makes its own 256x256 image.
 
+## Stress test
+
+`stress.html` unrolls loops of 8 to 256 iterations, to find where unrolling makes
+a shader slower, slow to compile, or too big for the driver. It has three loop
+bodies, because arrays use registers and a large body makes long code.
+
+- After a failure, it skips longer loops with the same body and goes on with a
+  new device. A failure is a rejected pipeline, a lost device, or a step that
+  takes over a minute.
+- It saves its progress in local storage before each step. If a driver problem
+  closes the page, opening it again shows the results so far, with the step that
+  it stopped in, and offers to continue.
+- It adds a random constant to each shader, so that browsers and drivers don't
+  reuse compiled code from an earlier run. Compile times would otherwise be too
+  short.
+
 ## Deploying
 
 The site is on Cloudflare Pages, at https://loop-unroll.wesl-lang.dev. Commit
@@ -69,4 +85,5 @@ Each pass is sized to take about 10 ms, and the three versions of a shader take
 turns. The passes are queued together, because an idle GPU lowers its clock
 speed. Without GPU timestamps, the page uses longer passes and the wall clock.
 
-[results/](results/README.md) has the results from each device so far.
+[results/](results/README.md) has the results from each device so far, and
+[results/stress/](results/stress/) those of the stress test.

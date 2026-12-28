@@ -51,12 +51,16 @@ is part of WebKit.
   to 77 times as slow. The driver ignores a hint, with or without the guards.
   Mesa's AMD driver acts on hints, but not on guarded loops.
 
-So unrolling in source is the more dependable choice. It works today in every
-browser, and it helps a lot where the compiler doesn't unroll by itself. Where
-the compiler does, it rarely costs anything. The exceptions we saw are the noise
-shader with LLPC, where unrolling in WGSL gives 30% more instructions, and
-Blender's shader in Chrome on the NVIDIA laptop, where the unrolled version is
-10% slower.
+So for loops of up to about 16 iterations, unrolling in source is the more
+dependable choice. It works today in every browser, and it helps a lot where the
+compiler doesn't unroll by itself. Where the compiler does, it cost little in
+these tests. The noise shader has 30% more instructions with LLPC, and Blender's
+shader is 10% slower in Chrome on the NVIDIA laptop.
+
+Longer loops are a risk. On an M5 Max, unrolling 32 iterations of a large body
+makes it 2x slower, and unrolling 256 takes seconds to compile (see [When
+unrolling hurts](#when-unrolling-hurts)). Unrolling should be a choice that the
+shader's author makes for each loop.
 
 The timings are from Apple devices, one Android phone, and one Windows laptop.
 The results for DXC, Linux, and older Macs come from compiled code, so [timings
@@ -255,6 +259,42 @@ own LLPC compiler for 2 GPUs.
 
 Details are in [experiments/spirv](experiments/spirv/README.md).
 
+### When unrolling hurts
+
+The [stress test](https://loop-unroll.wesl-lang.dev/stress.html) unrolls loops of
+8 to 256 iterations. These are the results from Chrome 162 on an M5 Max, as the
+speedup from unrolling, and the time to compile the unrolled shader. As loops,
+the shaders compile in 17 to 52 ms.
+
+| Iterations | Small body with arrays | Large body, no arrays | Large body with arrays |
+| ---------- | ---------------------- | --------------------- | ---------------------- |
+| 8          | 1.0x, 21 ms            | 1.0x, 40 ms           | 1.0x, 50 ms            |
+| 16         | 4.0x, 23 ms            | 1.0x, 70 ms           | 0.9x, 108 ms           |
+| 32         | 11.9x, 43 ms           | 0.9x, 129 ms          | 0.5x, 246 ms           |
+| 64         | 2.4x, 105 ms           | 0.6x, 351 ms          | 0.4x, 602 ms           |
+| 128        | 1.1x, 212 ms           | 0.5x, 930 ms          | 0.3x, 1703 ms          |
+| 256        | 0.9x, 511 ms           | 0.4x, 2886 ms         | 0.4x, 5863 ms          |
+
+- The best number of iterations depends on the body. At 32, unrolling makes the
+  small body 11.9x faster and the large body with arrays 2x slower.
+- No shader failed, and every unrolled version gave the loop's output.
+- When the unrolled code needs more registers than the GPU has, compilers move
+  values to slower memory. That makes a shader slower rather than broken. The
+  [Pixel 6a](native-vulkan/README.md#on-a-pixel-6a) and Mesa's Intel driver do
+  this at 32 iterations.
+- A very long loop can exhaust the compiler's memory, with a hint too. Mesa's
+  compile of a 256 iteration loop with `Unroll` was killed, probably for that
+  reason ([experiments/spirv](experiments/spirv/README.md)).
+
+This is one recent GPU. Older phones and drivers are where a failure seems most
+likely, and nobody has tested one.
+
+WebGPU gives an app little to decide with. `adapter.info` has the GPU's vendor
+and architecture, such as "arm valhall", and a browser may leave them empty. It
+has no register count or driver version. An app can compile both versions, time
+them, and keep the faster one. It can also use the loop when
+`createComputePipelineAsync()` rejects the unrolled version.
+
 ## Unrolling in a preprocessor
 
 Unrolling is mechanical when the iteration count is known at build time. Each
@@ -276,16 +316,15 @@ A preprocessor has to handle these cases.
 - `break` and `continue` in the body need to be rewritten or rejected.
 - Loops bounded by a uniform or an `override` can't be fully unrolled, because
   the count isn't known at build time.
-- Nested unrolled loops multiply the code size.
-
-We haven't measured when unrolling starts to hurt. That probably depends on the
-GPU and its compiler. An explicit attribute on the loop leaves the choice to the
-shader author.
+- Nested unrolled loops multiply the code size, so the compile times
+  [above](#when-unrolling-hurts) apply to the product of their counts.
 
 ## Testing other hardware
 
 The simplest test is the [test page](https://loop-unroll.wesl-lang.dev), which
-runs in any browser with WebGPU and gives results to copy.
+runs in any browser with WebGPU and gives results to copy. Its
+[stress test](https://loop-unroll.wesl-lang.dev/stress.html) shows how far
+unrolling helps, and is most useful on older devices. It can crash a browser tab.
 
 The page can't test a hint, because WGSL has none. A
 [native Vulkan program](native-vulkan/README.md) for Windows, Linux, and Android

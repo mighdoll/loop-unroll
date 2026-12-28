@@ -31,7 +31,7 @@ export interface BenchOptions {
   useTimestamps?: boolean;
 }
 
-interface Run {
+export interface Run {
   pipeline: GPUComputePipeline;
   bindGroup: GPUBindGroup;
   workgroups: number;
@@ -39,14 +39,14 @@ interface Run {
   repeats: number;
 }
 
-interface Gpu {
+export interface Gpu {
   device: GPUDevice;
   src: GPUBuffer;
   dst: GPUBuffer;
   readback: GPUBuffer;
 }
 
-interface Clock {
+export interface Clock {
   name: ClockName;
   /** pass length to aim for, in ms */
   target: number;
@@ -82,12 +82,12 @@ export function benchFeatures(adapter: GPUAdapter): GPUFeatureName[] {
   return adapter.features.has("timestamp-query") ? ["timestamp-query"] : [];
 }
 
-function createGpu(device: GPUDevice): Gpu {
+export function createGpu(device: GPUDevice): Gpu {
   const size = threadPeriod * 16;
   const { STORAGE, COPY_DST, COPY_SRC, MAP_READ } = GPUBufferUsage;
   const src = device.createBuffer({ size, usage: STORAGE | COPY_DST });
   device.queue.writeBuffer(src, 0, inputData());
-  const dst = device.createBuffer({ size, usage: STORAGE | COPY_SRC });
+  const dst = device.createBuffer({ size, usage: STORAGE | COPY_SRC | COPY_DST });
   const readback = device.createBuffer({ size, usage: MAP_READ | COPY_DST });
   return { device, src, dst, readback };
 }
@@ -101,7 +101,7 @@ function inputData(): Float32Array<ArrayBuffer> {
   });
 }
 
-async function createRun(gpu: Gpu, kernel: Kernel, style: Style): Promise<Run> {
+export async function createRun(gpu: Gpu, kernel: Kernel, style: Style): Promise<Run> {
   const { device, src, dst } = gpu;
   const module = device.createShaderModule({ code: kernel.wgsl(style) });
   const descriptor = { layout: "auto", compute: { module } } as const;
@@ -127,7 +127,7 @@ function textureView(device: GPUDevice, pixels: Pixels): GPUTextureView {
 
 /** @return a clock based on GPU timestamps, or on the wall clock if the device
  *  has no timestamps or they don't work */
-async function pickClock(gpu: Gpu, probe: Run, maxRuns: number, useTimestamps: boolean) {
+export async function pickClock(gpu: Gpu, probe: Run, maxRuns: number, useTimestamps: boolean) {
   if (useTimestamps && gpu.device.features.has("timestamp-query")) {
     const clock = timestampClock(gpu, maxRuns);
     const run = { ...probe };
@@ -221,23 +221,31 @@ async function benchKernel(
   return { kernel, mismatches, timings: Object.fromEntries(entries) };
 }
 
-/** @return the output of every distinct thread */
-async function output(gpu: Gpu, run: Run): Promise<Float32Array> {
-  const workgroups = threadPeriod / workgroupSize;
+/** @return the output of the first `workgroups` workgroups, by default of every
+ *  distinct thread */
+export async function output(
+  gpu: Gpu,
+  run: Run,
+  workgroups: number = threadPeriod / workgroupSize,
+): Promise<Float32Array> {
+  // Cleared, so that a shader that writes nothing doesn't pass for the last one.
+  const encoder = gpu.device.createCommandEncoder();
+  encoder.clearBuffer(gpu.dst);
+  gpu.device.queue.submit([encoder.finish()]);
   submitPass(gpu, { ...run, workgroups, repeats: 1 });
-  return new Float32Array(await read(gpu, gpu.dst, gpu.dst.size));
+  return new Float32Array(await read(gpu, gpu.dst, workgroups * workgroupSize * 16));
 }
 
 /** @return true if every value is within 1% of the reference. Unrolling can
  *  change the order of float operations, and so the rounding. */
-function isClose(reference: Float32Array, values: Float32Array): boolean {
+export function isClose(reference: Float32Array, values: Float32Array): boolean {
   return values.every((v, i) => Math.abs(v - reference[i]) <= 0.01 * Math.abs(reference[i]) + 1e-4);
 }
 
 /** Raises the run's dispatch size, and then its dispatch count, until a pass
  *  takes about the target time. It grows in small steps, because a pass that
  *  takes seconds can reset the GPU. */
-async function calibrate(clock: Clock, run: Run): Promise<void> {
+export async function calibrate(clock: Clock, run: Run): Promise<void> {
   while (run.repeats < maxRepeats) {
     const ms = Math.min(...(await clock.time([run, run, run])));
     if (ms >= clock.target * 0.7) return;
@@ -276,7 +284,7 @@ async function read(gpu: Gpu, from: GPUBuffer, size: number): Promise<ArrayBuffe
   return data;
 }
 
-function stats(samples: number[]): Timing {
+export function stats(samples: number[]): Timing {
   const sorted = samples.toSorted((a, b) => a - b);
   const at = (p: number) => sorted[Math.round(p * (sorted.length - 1))];
   return { median: at(0.5), p10: at(0.1), p90: at(0.9) };

@@ -114,6 +114,22 @@ thead th {
   font-weight: 600;
 }
 
+/* The stress test's last column holds error messages, so it wraps. */
+.wrap th,
+.wrap td:last-child {
+  white-space: normal;
+}
+
+.wrap th,
+.wrap td {
+  padding-inline: 0 0.8rem;
+}
+
+.wrap td:last-child {
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}
+
 td:nth-child(2) {
   font-weight: 600;
 }
