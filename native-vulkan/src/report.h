@@ -47,6 +47,8 @@ typedef struct {
   int ran;
   /* why the set didn't run */
   char note[240];
+  /* 1 if it might crash the driver, so that it runs after everything else */
+  int deferred;
   /* 1 if the driver's statistics compare the variants' code */
   int byStatistics;
   VariantResult v[VARIANT_COUNT];

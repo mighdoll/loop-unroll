@@ -191,10 +191,13 @@ The run ended with a crash inside Arm's compiler as it compiled the Kuwahara
 kernel, so that kernel, noise-8, and array-64 have no results. Tint's modules
 for GPUs without the guards pass a texture as a function parameter, and the
 compiler reads a null pointer there. Dawn avoids that on Arm GPUs, with its
-toggle VulkanDirectVariableAccessTransformHandle. The program now runs only the
-two sets for Arm GPUs for the Kuwahara kernel on an Arm GPU. naga's modules
-pass a pointer to the texture. They are skipped too, though nobody has tried
-them.
+toggle VulkanDirectVariableAccessTransformHandle. So on an Arm GPU, the program
+now skips Tint's other two sets for the Kuwahara kernel.
+
+naga's modules pass a pointer to the texture, and nobody has tried them on Arm's
+driver. Firefox would send that form, so the program tries it last, after it has
+saved the other results. If the driver crashes there, the report says that the
+program tried naga's version and didn't finish.
 
 The report's conclusions are from before the program could recognize a driver
 that unrolls loops and ignores `DontUnroll`. It says "no change" in the `guards`
