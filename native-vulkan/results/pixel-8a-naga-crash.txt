@@ -1,0 +1,53 @@
+12-28 15:17:59.183 10947 10947 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x40 in tid 10947 (loop-unroll-and), pid 10947 (loop-unroll-and)
+12-28 15:17:59.425 10988 10988 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-28 15:17:59.425 10988 10988 F DEBUG   : Build fingerprint: 'google/akita/akita:17/CP4A.261205.008.B2/16937301:user/release-keys'
+12-28 15:17:59.425 10988 10988 F DEBUG   : Kernel Release: '6.1.172-android14-11-g685790ab5382-ab16614533'
+12-28 15:17:59.425 10988 10988 F DEBUG   : Revision: 'MP1.0'
+12-28 15:17:59.425 10988 10988 F DEBUG   : ABI: 'arm64'
+12-28 15:17:59.425 10988 10988 F DEBUG   : Timestamp: 2026-12-28 15:17:59.302249475-0800
+12-28 15:17:59.425 10988 10988 F DEBUG   : Process uptime: 4s
+12-28 15:17:59.425 10988 10988 F DEBUG   : Executable: /data/local/tmp/loop-unroll-android-arm64
+12-28 15:17:59.425 10988 10988 F DEBUG   : Cmdline: ./loop-unroll-android-arm64 --kernels kuwahara
+12-28 15:17:59.425 10988 10988 F DEBUG   : pid: 10947, ppid: 10943, tid: 10947, name: loop-unroll-and  >>> ./loop-unroll-android-arm64 <<<
+12-28 15:17:59.425 10988 10988 F DEBUG   : uid: 2000
+12-28 15:17:59.425 10988 10988 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-28 15:17:59.425 10988 10988 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-28 15:17:59.425 10988 10988 F DEBUG   : esr: 0000000092000005 (Data Abort Exception 0x24)
+12-28 15:17:59.425 10988 10988 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000040 (read)
+12-28 15:17:59.425 10988 10988 F DEBUG   : Cause: null pointer dereference
+12-28 15:17:59.425 10988 10988 F DEBUG   : 
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x0  b400007157871a28  x1  0000000000000000  x2  b4000071577bcfb8  x3  b4000071577bd0b0
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x4  b4000071577bd0f8  x5  0000000000000004  x6  0000000000000000  x7  0000000000000000
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x8  b400007157871a48  x9  0000000000000000  x10 0000000000000020  x11 000000000000005a
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x12 0000000000000001  x13 000000000000006d  x14 00000000ffffffff  x15 0000000000000013
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x16 b400007157816700  x17 b4000071577ca498  x18 0000007189c20000  x19 0000007ff630bf8c
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x20 b400007157871a28  x21 000c00000000c000  x22 0000000000000001  x23 b4000071577bcfb8
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x24 0000000000000000  x25 0000000000000002  x26 000000000000002b  x27 0000000000000000
+12-28 15:17:59.425 10988 10988 F DEBUG   :     x28 0000000000000001  x29 000000000000006a
+12-28 15:17:59.425 10988 10988 F DEBUG   :     lr  0000006ef45c82cc  sp  0000007ff630bf50  pc  0000006ef45d1a94  pst 0000000020001000
+12-28 15:17:59.425 10988 10988 F DEBUG   :     esr 0000000092000005  vg  0000000000000002
+12-28 15:17:59.425 10988 10988 F DEBUG   : 
+12-28 15:17:59.425 10988 10988 F DEBUG   : 14 total frames
+12-28 15:17:59.425 10988 10988 F DEBUG   : backtrace:
+12-28 15:17:59.425 10988 10988 F DEBUG   :   NOTE: Function names and BuildId information is missing for some frames due
+12-28 15:17:59.425 10988 10988 F DEBUG   :   NOTE: to unreadable libraries. For unwinds of apps, only shared libraries
+12-28 15:17:59.425 10988 10988 F DEBUG   :   NOTE: found under the lib/ directory are readable.
+12-28 15:17:59.425 10988 10988 F DEBUG   :   NOTE: On this device, run setenforce 0 to make the libraries readable.
+12-28 15:17:59.425 10988 10988 F DEBUG   :   NOTE: Unreadable libraries:
+12-28 15:17:59.425 10988 10988 F DEBUG   :   NOTE:   /data/local/tmp/loop-unroll-android-arm64      #00 pc 0000000001dc4a94  /vendor/lib64/egl/libGLES_mali.so (cmpbep_node_get_child+20) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #01 pc 0000000001dbb2c8  /vendor/lib64/egl/libGLES_mali.so (cmpbep_spirv_get_imagesampler_and_offset_from_image_addr+104) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #02 pc 0000000001e1824c  /vendor/lib64/egl/libGLES_mali.so (spir2lir::image_addr_is_yuv(cmpbe_shaderctx const*, cmpbe_node*)+44) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #03 pc 0000000001e14184  /vendor/lib64/egl/libGLES_mali.so (spir2lir::SPIR2LIR::on_evaluate(spv::Op, unsigned int const*, unsigned int)+15764) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #04 pc 0000000001e1c894  /vendor/lib64/egl/libGLES_mali.so (SPIR_Parser::parse(unsigned int const*, unsigned int)+2548) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #05 pc 0000000001e195fc  /vendor/lib64/egl/libGLES_mali.so (spirv_compile_shader+268) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #06 pc 0000000001cc6618  /vendor/lib64/egl/libGLES_mali.so (cmpbe_v2_compile_multiple_shaders+2568) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #07 pc 0000000001ae9508  /vendor/lib64/egl/libGLES_mali.so (gfx::compiler::compile_shaders(gfx::shader_set const&, gfx::shader_set&, gfx::shader_state const&, gfx::mem_allocator&, gfx::compilation_dynamic_args&, cutils_cmpbe_dump_ctx**, unsigned long*, gfx::mem_blob*, gfx::pipeline_exec_info*)+1144) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #08 pc 0000000001ae9ff8  /vendor/lib64/egl/libGLES_mali.so (gfx::compiler::compile_shaders_with_cache(gfx::shader_set const&, gfx::shader_set&, gfx::shader_state const&, compiler_cache*, gfx::mem_allocator&, cutils_cmpbe_dump_ctx**, bool*, unsigned long*, gfx::pipeline_exec_info*)+408) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #09 pc 0000000000968c24  /vendor/lib64/egl/libGLES_mali.so (vkCreateComputePipelines+2596) (BuildId: 2c2281268b83c5281ab0e28d67be8b6f28a230fa)
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #10 pc 000000000012e598  /data/local/tmp/loop-unroll-android-arm64
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #11 pc 0000000000132cc0  /data/local/tmp/loop-unroll-android-arm64
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #12 pc 0000000000131f34  /data/local/tmp/loop-unroll-android-arm64
+12-28 15:17:59.425 10988 10988 F DEBUG   :       #13 pc 00000000000719dc  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+124) (BuildId: bb5a594ee70d3ea05578a6ef0be2ad08)
+12-28 15:17:59.425 10988 10988 F DEBUG   : 
+12-28 15:17:59.425 10988 10988 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+12-28 15:17:59.425 10988 10988 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb

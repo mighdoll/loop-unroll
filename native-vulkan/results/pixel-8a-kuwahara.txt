@@ -1,0 +1,179 @@
+loop-unroll-vulkan 1, loops with and without SPIR-V unroll hints
+
+GPU                    Mali-G715, integrated GPU, vendor 0x13b5, device 0xb8a20000
+Driver                 Mali-G715, v1.r54p3-00eac0.3b2383583c05a191e2a44038212e020d, version 54.3.0
+Vulkan                 1.4.343, loader 1.4.0
+OS                     Android 17 (API 37), Google Pixel 8a, SoC Tensor G3, aarch64
+Driver statistics      yes
+Maximal reconvergence  yes
+Clock                  GPU timestamps, passes of about 10 ms
+
+Each number is a speedup over the loop, from the median of 12 rounds:
+2.00x is twice as fast. = marks a variant that the driver compiled to the
+same code as the loop, and ~ one with different code, where the driver
+reports statistics. loop ms is the loop's time in ms per million threads.
+The guards column says what Dawn's control-flow guards change, from the
+set without them. README.md explains each conclusion.
+
+Tint's SPIR-V, as Chrome 160 sends it to Arm GPUs, with control-flow guards
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion        guards
+kuwahara     1373   1.06x=      1.03x=    7.68x~   ignored the hint  stop unroll
+
+kuwahara  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 1.06x, with the same code, DontUnroll 1.03x, with the
+          same code, and unrolled in WGSL 7.68x). It ignored DontUnroll too.
+
+kuwahara  The guards stop the driver from unrolling this loop by itself.
+          Without them the loop matches the version unrolled in WGSL (1.00x),
+          and with them it's slower. With the guards the loop takes 7.66x as
+          long. Unroll makes the guarded loop 1.06x as fast, and unrolled in
+          WGSL 7.68x.
+
+The same as Chrome 160 sends to Arm GPUs, without the guards
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion
+kuwahara      179   0.99x=      1.00x=    1.00x=   already unrolls
+
+kuwahara  The driver already unrolls this loop, to the same code as unrolling
+          in WGSL. Unroll doesn't change it, and DontUnroll doesn't stop it
+          (Unroll 0.99x, with the same code, DontUnroll 1.00x, with the same
+          code, and unrolled in WGSL 1.00x).
+
+Tint's SPIR-V, as Chrome sends it to GPUs without control-flow guards
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion
+kuwahara not run: its texture parameter can crash Arm's compiler
+
+naga's SPIR-V, as Firefox sends it
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion
+kuwahara not run: the program tried it last and didn't finish, probably because the driver crashed
+
+Tint's SPIR-V with maximal reconvergence, which Chrome doesn't use yet
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion        change
+kuwahara not run: its texture parameter can crash Arm's compiler
+
+Measurements
+
+Times are in ms per million threads: the median, p10, and p90 of 12
+rounds. A pass is `repeats` dispatches of `workgroups` workgroups of 64
+threads. The output column gives the largest difference from Tint's loop
+as a fraction of the tolerance, 1% + 0.0001. Statistics marked (ignored)
+are hashes or differ between two compiles of the loop, so they can't show
+a difference in code. A variant's statistics list only those that differ
+from the loop's. The pipeline cache data's size and hash are recorded, but
+decide nothing, because they can change with the SPIR-V for the same code.
+
+kuwahara, Blender's Kuwahara filter. Outputs checked over 4096 threads, 3 s.
+  Tint, not run: its texture parameter can crash Arm's compiler
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           1373    1371    1375         64        1    194ms ok 0.00  6 None
+    Unroll         1294    1290    1295        110        1     41ms ok 0.00  4 Unroll, 2 None
+    DontUnroll     1331    1329    1336        107        1     25ms ok 0.00  4 DontUnroll, 2 None
+    WGSL let      178.8   176.9   180.5        746        1     46ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 4649 bytes (96388d1fce98a6c1), Unroll 4649 bytes
+          (61715348b970a103), DontUnroll 4649 bytes (93a409ce0f6a220a), WGSL
+          let 8361 bytes (bed0d6d6fe0d74d5)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 304, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 3.125, Compute shader: Arithmetic FMA (Valhall only)
+          1.0625, Compute shader: Arithmetic CVT (Valhall only) 2.78125,
+          Compute shader: Arithmetic SFU (Valhall only) 1.375, Compute shader:
+          Load Store 22.1875, Compute shader: Varying 0, Compute shader:
+          Texture 0.625, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 28, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.34375, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0.0234375, Compute pilot shader: Arithmetic CVT
+          (Valhall only) 0.3125, Compute pilot shader: Arithmetic SFU (Valhall
+          only) 0.125, Compute pilot shader: Load Store 18, Compute pilot
+          shader: Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 160, Compute shader: Spill size 148,
+          Compute shader: Arithmetic 5.95312, Compute shader: Arithmetic FMA
+          (Valhall only) 2.97656, Compute shader: Arithmetic CVT (Valhall
+          only) 3.8125, Compute shader: Arithmetic SFU (Valhall only) 5.0625,
+          Compute shader: Load Store 9.75
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          179.1   178.3   181.1        736        1     44ms ok 0.00  6 None
+    Unroll        180.5   178.2   181.8        730        1     35ms ok 0.00  4 Unroll, 2 None
+    DontUnroll    179.9   178.2   182.6        748        1     34ms ok 0.00  4 DontUnroll, 2 None
+    WGSL let      179.5   176.9   181.1        745        1     35ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 8237 bytes (5b5551e9094333b1), Unroll 8237 bytes
+          (0750a54d42a9e5f0), DontUnroll 8237 bytes (66b69256d68e6fc4), WGSL
+          let 8237 bytes (c76d49acef7550dd)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 144, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 144, Compute shader:
+          Arithmetic 5.95312, Compute shader: Arithmetic FMA (Valhall only)
+          2.97656, Compute shader: Arithmetic CVT (Valhall only) 4.09375,
+          Compute shader: Arithmetic SFU (Valhall only) 5.0625, Compute
+          shader: Load Store 9.5, Compute shader: Varying 0, Compute shader:
+          Texture 0.625, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 22, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.234375, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0.0234375, Compute pilot shader: Arithmetic CVT
+          (Valhall only) 0.203125, Compute pilot shader: Arithmetic SFU
+          (Valhall only) 0.125, Compute pilot shader: Load Store 15, Compute
+          pilot shader: Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint with maximal reconvergence, not run: its texture parameter can crash Arm's compiler
+  naga, not run: the program tried it last and didn't finish, probably because the driver crashed
+
+loop-unroll-vulkan 1 times shader loops on this computer's GPU through Vulkan,
+as written, with SPIR-V's Unroll and DontUnroll loop controls, and
+unrolled in WGSL. It shows whether the GPU driver acts on the Unroll hint,
+and what that's worth in speed. It doesn't use the network. Its report
+holds the GPU, the driver, the Vulkan and OS versions, and the
+measurements.
+
+The kuwahara kernel is compiled from a WGSL port of Blender's anisotropic
+Kuwahara filter (compositor_kuwahara_anisotropic.glsl at commit
+34c1fdf851cf), changed in 2026 to run as a benchmark.
+  SPDX-FileCopyrightText: 2023 Blender Authors
+  SPDX-License-Identifier: GPL-2.0-or-later
+Because the program includes it, the program as a whole is licensed under
+the GNU General Public License, version 2 or (at your option) any later
+version. The license is in LICENSE-GPL-2.0-or-later.txt, and the source
+code in source.tar.gz, in the package that this program came in. The
+program comes with ABSOLUTELY NO WARRANTY.

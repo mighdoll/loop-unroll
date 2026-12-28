@@ -205,9 +205,10 @@ Arm's compiler crashes on the other three sets of the Kuwahara kernel. Tint's
 modules for GPUs without the guards pass a texture as a function parameter, and
 naga's pass a pointer to one. The first run ended with a null pointer read in the
 compiler, on Tint's module, and the person who did the second run saw naga's crash
-too. Dawn avoids this on Arm GPUs with its toggle
-VulkanDirectVariableAccessTransformHandle (crbug.com/387000529). The program
-skips those sets on an Arm GPU.
+too. naga's module ends in the same null pointer read on a Pixel 8a
+([stack](results/pixel-8a-naga-crash.txt)). Dawn avoids this on Arm GPUs with its
+toggle VulkanDirectVariableAccessTransformHandle (crbug.com/387000529). The
+program skips those sets on an Arm GPU.
 
 Both reports come from versions of the program that couldn't recognize a driver
 that unrolls loops and ignores `DontUnroll`. They say "no change" in the `guards`
