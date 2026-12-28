@@ -1,15 +1,37 @@
 # Loop unrolling in shaders
 
-This repo measures whether Metal respects loop unroll hints, and how much
-unrolling loops in WGSL source gains. The question behind it is whether a WGSL
-preprocessor such as [WESL](https://wesl-lang.dev) should unroll loops itself,
-or whether an unroll hint passed to the driver would be enough.
+Please test your GPU. The [test page](https://loop-unroll.wesl-lang.dev) runs in
+your browser in under a minute on most machines, and shows whether unrolling
+loops makes shaders faster there. To report, paste its results into a
+[new issue](https://github.com/mighdoll/loop-unroll/issues/new), and add your
+device and GPU driver version if you know them. These would help the most:
+
+- phones with Qualcomm GPUs, and other Android phones
+- Windows PCs with Intel or AMD GPUs, in both Chrome and Firefox
+- older phones and laptops, with the
+  [stress test](https://loop-unroll.wesl-lang.dev/stress.html) too. It unrolls
+  long loops to see whether drivers slow down or fail. It can crash a browser
+  tab, so save your work first.
+
+We'd also like to hear about your shaders. Which loops do you unroll by hand, or
+wish you could? How many iterations do they have? Has unrolling ever made a
+shader slower, or broken it?
+
+## About this repo
+
+This repo measures when unrolling a shader's loops makes it faster, and when it
+backfires, across GPUs, drivers, and browsers. Some drivers unroll loops by
+themselves, and some do it when a hint in the shader asks them to. The question
+behind the tests is who should unroll a loop in a WGSL shader: a preprocessor
+such as [WESL](https://wesl-lang.dev), the browser, or the GPU's driver.
 
 It was prompted by [a post by Aras
 Pranckevicius](https://aras-p.info/blog/2026/10/05/Unroll-a-loop-make-shader-10x-faster/),
 where unrolling the loops in a Blender shader by hand made it 10x faster on an
-Apple GPU. WGSL has no unroll hint today, though the WebGPU group has discussed
-one in [#4110](https://github.com/gpuweb/gpuweb/issues/4110) and
+Apple GPU. WGSL has no way to ask for that today. The WebGPU group
+[agreed in 2023](https://github.com/gpuweb/gpuweb/wiki/WGSL-2023-05-30-Minutes)
+on two attributes, `@unroll` and `@no_unroll`, and hasn't added them to WGSL. The
+discussion is in [#4110](https://github.com/gpuweb/gpuweb/issues/4110) and
 [#11073](https://github.com/gpuweb/gpuweb/issues/11073).
 
 ## Findings
@@ -64,7 +86,7 @@ shader's author makes for each loop.
 
 The timings are from Apple devices, one Android phone, and one Windows laptop.
 The results for DXC, Linux, and older Macs come from compiled code, so [timings
-from other hardware](#testing-other-hardware) would be useful.
+from other hardware](#more-ways-to-test) would be useful.
 
 ## Results
 
@@ -319,14 +341,10 @@ A preprocessor has to handle these cases.
 - Nested unrolled loops multiply the code size, so the compile times
   [above](#when-unrolling-hurts) apply to the product of their counts.
 
-## Testing other hardware
+## More ways to test
 
-The simplest test is the [test page](https://loop-unroll.wesl-lang.dev), which
-runs in any browser with WebGPU and gives results to copy. Its
-[stress test](https://loop-unroll.wesl-lang.dev/stress.html) shows how far
-unrolling helps, and is most useful on older devices. It can crash a browser tab.
-
-The page can't test a hint, because WGSL has none. A
+The [test page](https://loop-unroll.wesl-lang.dev) can't test a hint, because
+WGSL has none. A
 [native Vulkan program](native-vulkan/README.md) for Windows, Linux, and Android
 shows whether a driver acts on SPIR-V's `Unroll`. The one real GPU that it has
 run on is a [Pixel 6a's](native-vulkan/README.md#on-a-pixel-6a).
@@ -359,7 +377,8 @@ README](experiments/kuwahara/README.md).
 
 - Qualcomm GPUs, and NVIDIA GPUs on Linux. The post saw a 2x gain from
   unrolling on an NVIDIA GPU.
-- Whether Android drivers act on a hint.
+- Whether Android drivers other than Arm's act on a hint.
+- Fragment shaders. Every test here is a compute shader.
 - What Intel's and AMD's Windows drivers do with the loops that DXC leaves in
   place.
 - FXC, the older HLSL compiler.
