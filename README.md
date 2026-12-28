@@ -65,7 +65,7 @@ The answer depends on the compiler that each platform uses.
 | Platform and compiler | Unrolls by itself? | Respects a hint? |
 | --- | --- | --- |
 | Apple, Metal | only small loops | yes in Tint's and WebKit's code, no in naga's |
-| Android, Arm's driver | not in Chrome, on the two phones tested | no, on the two phones tested |
+| Android, Arm's driver | not in Chrome, on the three phones tested | no, on the two phones tested |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
 | Windows, NVIDIA's driver | in Chrome but not in Firefox, on the one laptop tested | not tested |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
@@ -77,8 +77,9 @@ is part of WebKit.
 - Unrolling in WGSL makes Blender's shader 11x faster on an M5 Max, in Chrome,
   Firefox, and Safari. It's 14x faster on an iPhone 14 Pro Max and 8x faster on
   a Pixel 6a.
-- On the phones, unrolling loops of up to 16 iterations helps a lot, but
-  unrolling 32 iterations gains little.
+- On the phones, unrolling loops of up to 16 iterations helps a lot. Unrolling
+  32 iterations gains little on a Pixel 6a and an iPhone 14 Pro Max, and makes
+  the loop 7x faster on a Pixel 8a.
 - On a Windows laptop with an NVIDIA GPU, unrolling makes no difference in
   Chrome, and makes the shaders with arrays 5x to 27x faster in Firefox.
 - On Linux with Mesa, Chrome's loops compile to the same code as loops unrolled
@@ -95,7 +96,9 @@ is part of WebKit.
   Qualcomm GPUs, which hides a loop's length. On a Pixel 6a and a Pixel 8, the
   guards stop Arm's driver from unrolling loops that it otherwise unrolls. Loops
   of 8 and 16 iterations that index small arrays then take 6 to 77 times as long. The driver ignores a hint, with or without the guards.
-  Mesa's AMD driver acts on hints, but not on guarded loops.
+  Mesa's AMD driver acts on hints, but not on guarded loops. In Chrome on a
+  Pixel 8a, turning the guards off makes the same loops as fast as their unrolled
+  versions ([details](web/results/README.md#why-loops-are-slow-in-chrome-on-android)).
 
 So for loops of up to about 16 iterations, unrolling in source is the more
 dependable choice. It works today in every browser, and it helps a lot where the
@@ -108,7 +111,7 @@ makes it 2x slower, and unrolling 256 takes seconds to compile (see [When
 unrolling hurts](#when-unrolling-hurts)). Unrolling should be a choice that the
 shader's author makes for each loop.
 
-The timings are from Apple devices, one Android phone, and one Windows laptop.
+The timings are from Apple devices, three Android phones, and one Windows laptop.
 The results for DXC, Linux, and older Macs come from compiled code, so [timings
 from other hardware](#more-ways-to-test) would be useful.
 
@@ -332,8 +335,10 @@ the shaders compile in 17 to 52 ms.
   compile of a 256 iteration loop with `Unroll` was killed, probably for that
   reason ([experiments/spirv](experiments/spirv/README.md)).
 
-This is one recent GPU. Older phones and drivers are where a failure seems most
-likely, and nobody has tested one.
+Nothing failed on a [Pixel 8a](web/results/stress/pixel-8a-chrome-159.md) either.
+There, unrolling 64 or more iterations of the large body without arrays makes it
+about 4x slower, and the slowest compile took 21.5 s. Older phones and drivers
+are where a failure seems most likely, and nobody has tested one.
 
 WebGPU gives an app little to decide with. `adapter.info` has the GPU's vendor
 and architecture, such as "arm valhall", and a browser may leave them empty. It
