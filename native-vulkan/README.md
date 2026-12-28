@@ -69,8 +69,9 @@ version with Vulkan 1.1.
 The rest of this README is for developers. The program has been run on Mesa's
 lavapipe, a Vulkan driver that runs on the CPU, as a Linux arm64 build and as
 the Windows build under Wine. It has compiled every shader on Mesa's RADV
-driver through drm-shim. Earlier versions of the arm64 Android build have run on
-one real GPU, in a [Pixel 6a](#on-a-pixel-6a).
+driver through drm-shim. The arm64 Android build has run on two real GPUs, in a
+[Pixel 8](#on-a-pixel-8) and, in earlier versions, in a
+[Pixel 6a](#on-a-pixel-6a).
 
 ### What it measures
 
@@ -215,6 +216,38 @@ column and "no difference" for the unguarded loops. The program would now say
 and noise-8. The second report is from a copy that the tester patched to skip the
 modules that crash.
 
+#### On a Pixel 8
+
+A Pixel 8 gives the same result as the Pixel 6a. It has a Mali-G715 GPU, two
+generations newer, with the same driver version, r54p3. These are ms per million
+threads, from [the report](results/pixel-8.txt).
+
+| kernel | guarded loop | guarded `let` | unguarded loop | unguarded `let` | guards' slowdown |
+| --- | --: | --: | --: | --: | --: |
+| array-8 | 481 | 13.1 | 13.2 | 13.2 | 36x |
+| array-16 | 772 | 79.0 | 78.3 | 78.2 | 9.9x |
+| array-32 | 1759 | 600 | 611 | 605 | 2.9x |
+| filter-8 | 1035 | 69.7 | 66.1 | 66.2 | 16x |
+| kuwahara | 1297 | 181 | 179 | 180 | 7.2x |
+| noise-8 | 17.7 | 15.3 | 15.1 | 15.1 | 1.2x |
+| array-64 | 5754 | - | 3355 | - | 1.7x |
+
+As on the Pixel 6a, the driver unrolls the same five loops by itself without the
+guards, and it ignores both hints. Maximal reconvergence stops it from unrolling,
+and naga's loops are slow. Unrolling naga's loops in WGSL makes array-8 16x,
+array-16 11x, and filter-8 17x faster.
+
+Two things differ from the Pixel 6a.
+
+- Longer loops gain from unrolling too. The guards make array-32 2.9 times and
+  array-64 1.7 times as slow, where on the Pixel 6a they hardly matter.
+- Unrolling in WGSL recovers what the guards cost, to within 6%.
+
+The report's `guards` column says "no change" for array-32 and array-64, although
+the guards slow them down. The program recognizes a loop that the driver unrolled
+by itself when its code matches the `let` version's. The code of array-32
+differs slightly, and array-64 has no `let` version.
+
 #### On RADV
 
 On Mesa's RADV driver for AMD GPUs, through drm-shim, the guards stop the
@@ -269,7 +302,8 @@ enables the extension and its feature when the device has them, and the report
 says when it doesn't. The set's table has a `change` column that says whether
 the mode changes each kernel's conclusion. In experiments/spirv, the mode
 changed no compiled code on any of the ten AMD and Intel targets. On a
-[Pixel 6a](#on-a-pixel-6a) it stops the driver from unrolling loops.
+[Pixel 6a](#on-a-pixel-6a) and a [Pixel 8](#on-a-pixel-8) it stops the driver from
+unrolling loops.
 
 ### Conclusions
 

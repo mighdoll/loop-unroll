@@ -18,7 +18,8 @@ driver to unroll it, which a web page can't do.
 
 - On an Android phone, the
   [native Vulkan program](native-vulkan/README.md#android) runs through `adb`,
-  with no app to install. It has run on one phone so far, a Pixel 6a. Download
+  with no app to install. It has run on a Pixel 6a and a Pixel 8, which both have
+  Arm GPUs, so a phone with a Qualcomm GPU would help the most. Download
   `loop-unroll-vulkan.zip` from the
   [releases](https://github.com/mighdoll/loop-unroll/releases). It can crash
   partway in a phone's driver, and then the report so far is still useful. The
@@ -64,7 +65,7 @@ The answer depends on the compiler that each platform uses.
 | Platform and compiler | Unrolls by itself? | Respects a hint? |
 | --- | --- | --- |
 | Apple, Metal | only small loops | yes in Tint's and WebKit's code, no in naga's |
-| Android, Arm's driver | not in Chrome, on the one phone tested | no, on the one phone tested |
+| Android, Arm's driver | not in Chrome, on the two phones tested | no, on the two phones tested |
 | Windows, DXC | only very small loops, then it's up to the driver | yes in Tint's code, no in naga's |
 | Windows, NVIDIA's driver | in Chrome but not in Firefox, on the one laptop tested | not tested |
 | Linux, Mesa (AMD and Intel) | yes, up to its limits | yes, but it isn't needed for small loops |
@@ -91,9 +92,9 @@ is part of WebKit.
   has to keep it in each unrolled copy. A hinted loop then takes 1.7 to 1.9
   times as long as a loop unrolled in WGSL.
 - Chrome guards every branch on phones with Arm GPUs, and soon on phones with
-  Qualcomm GPUs, which hides a loop's length. On a Pixel 6a, the guards stop
-  Arm's driver from unrolling loops that it otherwise unrolls. Loops that index
-  small arrays then take 6 to 77 times as long. The driver ignores a hint, with or without the guards.
+  Qualcomm GPUs, which hides a loop's length. On a Pixel 6a and a Pixel 8, the
+  guards stop Arm's driver from unrolling loops that it otherwise unrolls. Loops
+  of 8 and 16 iterations that index small arrays then take 6 to 77 times as long. The driver ignores a hint, with or without the guards.
   Mesa's AMD driver acts on hints, but not on guarded loops.
 
 So for loops of up to about 16 iterations, unrolling in source is the more
@@ -369,8 +370,9 @@ A preprocessor has to handle these cases.
 The [test page](https://loop-unroll.wesl-lang.dev) can't test a hint, because
 WGSL has none. A
 [native Vulkan program](native-vulkan/README.md) for Windows, Linux, and Android
-shows whether a driver acts on SPIR-V's `Unroll`. The one real GPU that it has
-run on is a [Pixel 6a's](native-vulkan/README.md#on-a-pixel-6a).
+shows whether a driver acts on SPIR-V's `Unroll`. The two real GPUs that it
+has run on are in a [Pixel 6a](native-vulkan/README.md#on-a-pixel-6a) and a
+[Pixel 8](native-vulkan/README.md#on-a-pixel-8).
 
 To time the WGSL kernels through Dawn without a browser, you need Node 24. The
 `webgpu` package includes Dawn builds for macOS, and for Linux and Windows on
