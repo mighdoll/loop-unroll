@@ -74,6 +74,7 @@ struct Stats: Encodable {
 }
 
 func printTable(_ r: Results) {
+  print("\(r.device), macOS \(r.os)")
   let w = max(7, r.variants.map(\.name.count).max() ?? 0)
   func pad(_ s: String, _ n: Int) -> String { String(repeating: " ", count: max(0, n - s.count)) + s }
   func ms(_ x: Double?) -> String { x.map { String(format: "%.2f", $0) } ?? "-" }

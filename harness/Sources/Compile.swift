@@ -8,6 +8,7 @@ struct Compiled {
   var pipeline: MTLComputePipelineState
   var function: MTLFunction
   var entry: String
+  /// empty when it can't be read out of the archive
   var code: [UInt8]
   /// milliseconds to compile MSL to AIR. nil for a .metallib, and for MSL
   /// that an earlier variant compiled with the same options, because Metal
@@ -18,7 +19,10 @@ struct Compiled {
   var note: String?
 
   var hash: String { String(sha1.prefix(8)) }
-  var sha1: String { Insecure.SHA1.hash(data: code).map { String(format: "%02x", $0) }.joined() }
+  var sha1: String {
+    if code.isEmpty { return "-" }
+    return Insecure.SHA1.hash(data: code).map { String(format: "%02x", $0) }.joined()
+  }
 }
 
 /// Turns off Metal's shader cache for this process, so that compile times
@@ -75,10 +79,13 @@ func compile(_ v: Variant, _ device: MTLDevice, source: String?) throws -> Compi
   try archive.addComputePipelineFunctions(descriptor: pd)
   let backMs = msSince(t0)
 
-  let code = try nativeCode(serialize(archive))
+  // Another GPU or macOS version may lay out the archive differently. The
+  // timings are still worth having then.
+  var code: [UInt8] = [], note: String?
+  do { code = try nativeCode(serialize(archive)) } catch { note = "no native code: \(error)" }
   pd.binaryArchives = [archive]
   let pipeline = try device.makeComputePipelineState(descriptor: pd, options: .failOnBinaryArchiveMiss, reflection: nil)
-  return Compiled(pipeline: pipeline, function: function, entry: entry, code: code, frontMs: frontMs, backMs: backMs)
+  return Compiled(pipeline: pipeline, function: function, entry: entry, code: code, frontMs: frontMs, backMs: backMs, note: note)
 }
 
 func msSince(_ t0: UInt64) -> Double {
@@ -119,11 +126,7 @@ private func optionsKey(_ v: Variant) -> String {
 /// variant without options compiles as with `options: nil`.
 private func compileOptions(_ v: Variant) throws -> MTLCompileOptions {
   let o = MTLCompileOptions()
-  if let m = v.mathMode {
-    let modes: [String: MTLMathMode] = ["fast": .fast, "relaxed": .relaxed, "safe": .safe]
-    guard let mode = modes[m] else { throw HarnessError("variant \(v.name): mathMode is fast, relaxed, or safe") }
-    o.mathMode = mode
-  }
+  if let m = v.mathMode { try setMathMode(m, o, v) }
   if let s = v.languageVersion {
     let parts = s.split(separator: ".").compactMap { UInt($0) }
     guard parts.count == 2, let lv = MTLLanguageVersion(rawValue: parts[0] << 16 | parts[1]) else {
@@ -132,6 +135,19 @@ private func compileOptions(_ v: Variant) throws -> MTLCompileOptions {
     o.languageVersion = lv
   }
   return o
+}
+
+private func setMathMode(_ m: String, _ o: MTLCompileOptions, _ v: Variant) throws {
+  // Xcode 15 and older don't know MTLMathMode, so #available isn't enough.
+  #if compiler(>=6.0)
+    if #available(macOS 15.0, *) {
+      let modes: [String: MTLMathMode] = ["fast": .fast, "relaxed": .relaxed, "safe": .safe]
+      guard let mode = modes[m] else { throw HarnessError("variant \(v.name): mathMode is fast, relaxed, or safe") }
+      o.mathMode = mode
+      return
+    }
+  #endif
+  throw HarnessError("variant \(v.name): mathMode needs macOS 15 and Xcode 16, or later")
 }
 
 /// @return the variant's entry point, or the library's only kernel if the

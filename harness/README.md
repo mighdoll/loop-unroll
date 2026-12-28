@@ -13,14 +13,16 @@ harness/build/harness harness/examples/guard/guard-16.json
 ```
 
 ```
+Apple M5 Max, macOS Version 27.2.1 (Build 26B131)
 variant             front ms  back ms   bytes  hash      median ms      p10      p90  match  max diff
 rolled:rolled:none      4.63     9.00    2544  db7d7278      6.274    6.273    6.276    ref  0
 full:rolled:none        4.25     9.25    2364  5c3ffcc4      1.483    1.482    1.484    yes  0.00781
 ...
 ```
 
-`build.sh` needs only Xcode's `swiftc`, and puts the binary in `build/`,
-which git ignores.
+`build.sh` needs only the `swiftc` in Xcode or its command line tools, and puts
+the binary in `build/`, which git ignores. The harness runs on Macs with Apple
+silicon, on macOS 12 or later.
 
 | Option             | Effect                                                         |
 | ------------------ | -------------------------------------------------------------- |
@@ -102,7 +104,7 @@ out with blits.
 | `bindings`        | index by resource name, replacing the resource's `binding`. `null` leaves the resource unbound. |
 | `constants`       | small buffers that only this variant binds, written like resources with `buffer`, `values`, and `binding` |
 | `threadgroup`     | replaces the top-level `threadgroup`                           |
-| `mathMode`        | `fast` (Metal's default), `relaxed`, or `safe`                 |
+| `mathMode`        | `fast` (Metal's default), `relaxed`, or `safe`. Needs macOS 15 or later. |
 | `languageVersion` | MSL version, such as `"3.2"`                                   |
 | `argumentBuffer`  | resources that the kernel takes through an argument buffer     |
 
@@ -139,13 +141,15 @@ buffer's length in bytes. The harness fills the argument buffer with an
 
 ## Results
 
-The table has a row per variant.
+The first line gives the GPU and the macOS version. The table below it has a
+row per variant.
 
 - `front ms` is the time to compile MSL to AIR, and `back ms` the time to
   compile AIR to native code. [Compile time](#compile-time) describes how
   they're measured.
 - `bytes` and `hash` are the native code's size and the first 8 hex digits of
-  its SHA-1. Unlike the times, they don't vary with GPU load.
+  its SHA-1. Unlike the times, they don't vary with GPU load. If the harness
+  can't read the native code, they are 0 and `-`, and a note says why.
 - `median ms`, `p10`, and `p90` summarize the GPU time of the timed
   dispatches. Percentiles interpolate linearly between samples.
 - `match` says whether every output is within tolerance of the reference's,
