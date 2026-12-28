@@ -179,6 +179,12 @@ static void format_ms(double ms, char *out, size_t size) {
   else snprintf(out, size, "%#.3g", ms);
 }
 
+/* Writes milliseconds with 4 significant digits, in at most 7 characters, for
+ * the table of measurements. */
+static void format_time(double ms, char *out, size_t size) {
+  snprintf(out, size, ms >= 1000 ? "%.0f" : "%.4g", ms);
+}
+
 static int is_unclear(Outcome o) { return o == OUTCOME_UNCLEAR || o == OUTCOME_BAD_OUTPUT; }
 
 /* @return whether maximal reconvergence changes the kernel's conclusion:
@@ -402,9 +408,12 @@ static void print_set_details(FILE *f, const Report *r, const SetResult *sr, Set
       continue;
     }
     snprintf(output, sizeof output, "%s %.2f", vr->outputOk ? "ok" : "DIFFERS", vr->worst);
-    fprintf(f, "    %-11s%8.4g%8.4g%8.4g %10u %8u %6.0fms %-8s %s\n", variantNames[v],
-            vr->time.median, vr->time.p10, vr->time.p90, vr->run.workgroups, vr->run.repeats,
-            vr->compiled.ms, output, controls);
+    char median[16], p10[16], p90[16];
+    format_time(vr->time.median, median, sizeof median);
+    format_time(vr->time.p10, p10, sizeof p10);
+    format_time(vr->time.p90, p90, sizeof p90);
+    fprintf(f, "    %-11s%8s%8s%8s %10u %8u %6.0fms %-8s %s\n", variantNames[v], median, p10,
+            p90, vr->run.workgroups, vr->run.repeats, vr->compiled.ms, output, controls);
   }
   char cache[400] = "";
   for (int v = 0; v < VARIANT_COUNT; v++) {

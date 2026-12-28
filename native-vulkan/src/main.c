@@ -39,7 +39,6 @@ static int choose_report_path(const Options *o, const Device *d);
 static void save_report(const Report *r);
 static int kernel_selected(const Options *o, const Kernel *k);
 static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o);
-static void run_deferred(Gpu *g, Report *r, KernelResult *kr, const Options *o);
 
 int main(int argc, char **argv) {
   Options o = parse_options(argc, argv);
@@ -87,12 +86,6 @@ int main(int argc, char **argv) {
   printf("\n");
   for (int k = 0; k < report.kernelCount; k++) {
     run_kernel(&gpu, &report, &report.kernels[k], &o);
-    save_report(&report);
-  }
-  for (int k = 0; k < report.kernelCount; k++) {
-    KernelResult *kr = &report.kernels[k];
-    if (!kr->done || !kr->sets[SET_NAGA].deferred) continue;
-    run_deferred(&gpu, &report, kr, &o);
     save_report(&report);
   }
   if (report.clock.name) {
@@ -264,13 +257,32 @@ static void check_hints(const Kernel *k, Variant v, LoopControls c, const char *
   if (!ok) fatal("The embedded module %s doesn't have the expected loop controls.", name);
 }
 
+static double dispatched(const Run *run) { return (double)run->workgroups * run->repeats; }
+
 static void free_set(Gpu *g, SetResult *sr) {
   for (int v = 0; v < VARIANT_COUNT; v++) compiled_free(g, &sr->v[v].compiled);
 }
 
 /* Compiles a set's variants. With driver statistics, it compiles the loop a
  * second time to find the statistics that vary between compiles. */
-static void compile_set(Gpu *g, const Bindings *b, const Kernel *k, Set s, SetResult *sr) {
+static void prepare_set(Gpu *g, const Bindings *b, const Kernel *k, Set s, SetResult *sr,
+                        const Options *o) {
+  if (s == SET_RECONV && !g->hasReconvergence) {
+    snprintf(sr->note, sizeof sr->note, "the device doesn't support maximal reconvergence");
+    return;
+  }
+  if (s == SET_NAGA && o->skipNaga) {
+    snprintf(sr->note, sizeof sr->note, "skipped with --no-naga");
+    return;
+  }
+  // Arm's compiler crashes on a texture passed to a function, or a pointer to
+  // one as in naga's modules (seen with driver r54p3), which would end the
+  // run. The Arm sets have neither, because Dawn works around it there.
+  int isArmSet = s == SET_ARM || s == SET_ARM_NOGUARD;
+  if (k->usesImages && !isArmSet && g->device->props.vendorID == armVendor) {
+    snprintf(sr->note, sizeof sr->note, "passing a texture to a function can crash Arm's compiler");
+    return;
+  }
   for (int v = 0; v < VARIANT_COUNT; v++) {
     VariantResult *vr = &sr->v[v];
     vr->module = spirv_module(setDirs[s], k->id, variantFiles[v]);
@@ -299,30 +311,25 @@ static void compile_set(Gpu *g, const Bindings *b, const Kernel *k, Set s, SetRe
   sr->ran = 1;
 }
 
-/* Compiles a set's variants, unless the set can't or shouldn't run now. */
-static void prepare_set(Gpu *g, const Bindings *b, const Kernel *k, Set s, SetResult *sr,
-                        const Options *o) {
-  if (s == SET_RECONV && !g->hasReconvergence) {
-    snprintf(sr->note, sizeof sr->note, "the device doesn't support maximal reconvergence");
-    return;
+/* Gives a set's loop, and each hinted variant that isn't much faster or slower,
+ * the largest dispatch that calibration gave one of them. The time per thread
+ * can grow with the dispatch, by 1.7x for the same code on a Mali-G78, so
+ * different sizes would look like an effect of the hint. */
+static void match_dispatches(SetResult *sr) {
+  Run *loop = &sr->v[VARIANT_LOOP].run, *matched[VARIANT_COUNT] = {loop};
+  int count = 1;
+  Run largest = *loop;
+  for (int v = VARIANT_UNROLL; v <= VARIANT_DONT_UNROLL; v++) {
+    Run *run = &sr->v[v].run;
+    double ratio = dispatched(run) / dispatched(loop);
+    if (ratio > 4 || ratio < 0.25) continue;
+    matched[count++] = run;
+    if (dispatched(run) > dispatched(&largest)) largest = *run;
   }
-  if (s == SET_NAGA && o->skipNaga) {
-    snprintf(sr->note, sizeof sr->note, "skipped with --no-naga");
-    return;
+  for (int i = 0; i < count; i++) {
+    matched[i]->workgroups = largest.workgroups;
+    matched[i]->repeats = largest.repeats;
   }
-  // Arm's compiler crashes on a texture passed as a function parameter (seen
-  // with driver r54p3), which would end the run. The Arm sets have none,
-  // because Dawn works around it there. naga passes a pointer to the texture,
-  // which may crash too, so run_deferred() tries it once the rest is saved.
-  int isArmSet = s == SET_ARM || s == SET_ARM_NOGUARD;
-  if (k->usesImages && !isArmSet && g->device->props.vendorID == armVendor) {
-    sr->deferred = s == SET_NAGA;
-    snprintf(sr->note, sizeof sr->note, "%s",
-             sr->deferred ? "the run ended before the program tried it"
-                          : "its texture parameter can crash Arm's compiler");
-    return;
-  }
-  compile_set(g, b, k, s, sr);
 }
 
 /* Calibrates and times the variants of `count` sets, which take turns. If
@@ -344,6 +351,9 @@ static void time_sets(Gpu *g, Report *r, SetResult **sets, int count) {
   for (;;) {
     int failed = 0;
     for (int i = 0; i < n && !failed; i++) failed = bench_calibrate(g, &r->clock, runs[i]);
+    for (int s = 0; s < count && !failed; s++) {
+      if (sets[s]->ran) match_dispatches(sets[s]);
+    }
     if (!failed && bench_rounds(g, &r->clock, runs, n, r->rounds, timings) == 0) break;
     if (!r->clock.timestamps) fatal("No dispatch size takes a measurable time.");
     printf("\nThe GPU timestamps stopped working, so the wall clock times the rest.\n");
@@ -438,11 +448,29 @@ static void release(Gpu *g, KernelResult *kr) {
   }
 }
 
-/* Times the compiled sets, checks their outputs, and draws the conclusions. */
-static void measure(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
+static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
+  const Kernel *k = kr->kernel;
+  double start = clock_ms();
+  printf("%-10s", k->id);
+  fflush(stdout);
+  if (gpu_supports(g, k, kr->skipped, sizeof kr->skipped)) {
+    printf("skipped: %s\n", kr->skipped);
+    return;
+  }
+  Bindings b = gpu_bind(g, k);
+  for (int s = 0; s < SET_COUNT; s++) prepare_set(g, &b, k, s, &kr->sets[s], o);
+  SetResult *reference = reference_set(kr);
+  if (!reference->ran) {
+    snprintf(kr->skipped, sizeof kr->skipped, "%s", reference->note);
+    printf("skipped: %s\n", kr->skipped);
+    for (int s = 0; s < SET_COUNT; s++) free_set(g, &kr->sets[s]);
+    gpu_unbind(g, &b);
+    return;
+  }
+  printf("compiled");
+  fflush(stdout);
   if (!o->compileOnly) {
-    Run loop = reference_set(kr)->v[VARIANT_LOOP].run;
-    if (!r->clock.name) r->clock = bench_clock(g, loop, o->timestamps);
+    if (!r->clock.name) r->clock = bench_clock(g, reference->v[VARIANT_LOOP].run, o->timestamps);
     // The guarded set and its control take turns, so that their loops'
     // times compare.
     Set order[SET_COUNT];
@@ -467,64 +495,9 @@ static void measure(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
         compare_statistics(&kr->sets[SET_TINT].v[VARIANT_LOOP].compiled.stats,
                            &kr->sets[SET_RECONV].v[VARIANT_LOOP].compiled.stats);
   }
-}
-
-static void run_kernel(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
-  const Kernel *k = kr->kernel;
-  double start = clock_ms();
-  printf("%-10s", k->id);
-  fflush(stdout);
-  if (gpu_supports(g, k, kr->skipped, sizeof kr->skipped)) {
-    printf("skipped: %s\n", kr->skipped);
-    return;
-  }
-  Bindings b = gpu_bind(g, k);
-  for (int s = 0; s < SET_COUNT; s++) prepare_set(g, &b, k, s, &kr->sets[s], o);
-  SetResult *reference = reference_set(kr);
-  if (!reference->ran) {
-    snprintf(kr->skipped, sizeof kr->skipped, "%s", reference->note);
-    printf("skipped: %s\n", kr->skipped);
-    for (int s = 0; s < SET_COUNT; s++) free_set(g, &kr->sets[s]);
-    gpu_unbind(g, &b);
-    return;
-  }
-  printf("compiled");
-  fflush(stdout);
-  measure(g, r, kr, o);
   release(g, kr);
   gpu_unbind(g, &b);
   kr->done = 1;
   kr->seconds = (clock_ms() - start) / 1000;
   printf(", %.0f s\n", kr->seconds);
-}
-
-/* Runs a kernel's naga set, which might crash the driver. The report on disk
- * says so beforehand, because a crash ends the program. */
-static void run_deferred(Gpu *g, Report *r, KernelResult *kr, const Options *o) {
-  const Kernel *k = kr->kernel;
-  SetResult *naga = &kr->sets[SET_NAGA];
-  double start = clock_ms();
-  snprintf(naga->note, sizeof naga->note,
-           "the program tried it last and didn't finish, probably because the driver crashed");
-  save_report(r);
-  printf("%-10snaga's version, which might crash the driver. The other results are saved.\n%-10s",
-         k->id, "");
-  fflush(stdout);
-  Bindings b = gpu_bind(g, k);
-  // The Arm set without guards is the reference for naga's outputs.
-  KernelResult attempt = {.kernel = k};
-  compile_set(g, &b, k, SET_ARM_NOGUARD, &attempt.sets[SET_ARM_NOGUARD]);
-  compile_set(g, &b, k, SET_NAGA, &attempt.sets[SET_NAGA]);
-  if (attempt.sets[SET_ARM_NOGUARD].ran && attempt.sets[SET_NAGA].ran) {
-    printf("compiled");
-    fflush(stdout);
-    measure(g, r, &attempt, o);
-    if (attempt.checkedThreads < kr->checkedThreads) kr->checkedThreads = attempt.checkedThreads;
-  }
-  release(g, &attempt);
-  gpu_unbind(g, &b);
-  *naga = attempt.sets[SET_NAGA];
-  double seconds = (clock_ms() - start) / 1000;
-  kr->seconds += seconds;
-  printf("%s, %.0f s\n", naga->note, seconds);
 }
