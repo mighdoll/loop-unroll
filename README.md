@@ -1,45 +1,56 @@
 # Loop unrolling in shaders
 
-Please test your GPU. The [test page](https://loop-unroll.wesl-lang.dev) runs in
-your browser in under a minute on most machines, and shows whether unrolling
-loops makes shaders faster there. To report, paste its results into a
-[new issue](https://github.com/mighdoll/loop-unroll/issues/new), and add your
-device and GPU driver version if you know them. These would help the most:
+Unrolling a shader's loops can make it many times faster, or slower, depending on
+the GPU, the browser, and the shader. Please help us measure more of them.
 
-- phones with Qualcomm GPUs, and other Android phones
-- Windows PCs with Intel or AMD GPUs, in both Chrome and Firefox
-- older phones and laptops, with the
-  [stress test](https://loop-unroll.wesl-lang.dev/stress.html) too. It unrolls
-  long loops to see whether drivers slow down or fail. It can crash a browser
-  tab, so save your work first.
+## Help us test
 
-Two more tests need a command line. They time a loop with a hint that asks the
-driver to unroll it, which a web page can't do.
+Run any of these tests, and paste the results into a
+[new issue](https://github.com/mighdoll/loop-unroll/issues/new). Add your device
+and GPU driver version if you know them.
 
-- On an Android phone, the
-  [native Vulkan program](native-vulkan/README.md#android) runs through `adb`,
-  with no app to install. It has run on a Pixel 6a and a Pixel 8, which both have
-  Arm GPUs, so a phone with a Qualcomm GPU would help the most. Download
-  `loop-unroll-vulkan.zip` from the
-  [releases](https://github.com/mighdoll/loop-unroll/releases). It can crash
-  partway in a phone's driver, and then the report so far is still useful. The
-  zip also has programs for Windows and Linux.
-- On a Mac with an M1 to M4, these commands time a Metal kernel. We have compiled
-  code for these GPUs and no timings. You need macOS 12 or later and Xcode's
-  command line tools. The two runs take 5 seconds on an M5 Max. Paste what they
-  print into an issue.
+| Test | Most useful on | What it takes |
+| --- | --- | --- |
+| [Web page](https://loop-unroll.wesl-lang.dev) | Android phones, especially with Qualcomm GPUs, and Windows PCs with Intel or AMD GPUs, in both Chrome and Firefox | a browser and about a minute |
+| [Stress test](https://loop-unroll.wesl-lang.dev/stress.html), a web page with longer loops | older phones and laptops | a browser and a minute or two. It can crash the tab, so save your work first. |
+| [Android hint test](#android-hint-test) | phones with Qualcomm GPUs | a computer with `adb` |
+| [Mac hint test](#mac-hint-test) | Macs with an M1 to M4 | Xcode's command line tools |
 
-  ```sh
-  git clone https://github.com/mighdoll/loop-unroll.git
-  cd loop-unroll
-  harness/build.sh
-  harness/build/harness harness/examples/guard/guard-8.json
-  harness/build/harness harness/examples/guard/guard-16.json
-  ```
+We'd also like to hear about [your shaders](#your-shaders), with no test to run.
 
-We'd also like to hear about your shaders. Which loops do you unroll by hand, or
-wish you could? How many iterations do they have? Has unrolling ever made a
-shader slower, or broken it?
+The two hint tests time a loop with a hint that asks the driver to unroll it,
+which a web page can't do.
+
+### Android hint test
+
+This is a small Vulkan program that runs through `adb`, with no app to install.
+Download `loop-unroll-vulkan.zip` from the
+[releases](https://github.com/mighdoll/loop-unroll/releases), and follow the
+[steps for Android](native-vulkan/README.md#android).
+
+So far it has run only on Pixels with Arm GPUs. It can crash partway in a phone's
+driver, and then the report so far is still useful. The zip also has programs for
+Windows and Linux.
+
+### Mac hint test
+
+These commands time a Metal kernel. We have compiled code for the M1 to M4, and
+no timings. You need macOS 12 or later. The two runs take 5 seconds on an M5 Max.
+Paste what they print into the issue.
+
+```sh
+git clone https://github.com/mighdoll/loop-unroll.git
+cd loop-unroll
+harness/build.sh
+harness/build/harness harness/examples/guard/guard-8.json
+harness/build/harness harness/examples/guard/guard-16.json
+```
+
+### Your shaders
+
+Which loops do you unroll by hand, or wish you could? How many iterations do they
+have? Has unrolling ever made a shader slower, or broken it? Tell us in a
+[new issue](https://github.com/mighdoll/loop-unroll/issues/new).
 
 ## About this repo
 
