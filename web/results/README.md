@@ -64,9 +64,9 @@ how many times the loop runs.
 
 A native Vulkan test on a Pixel 6a shows the guards' effect on Arm's driver
 ([details](../../native-vulkan/README.md#on-a-pixel-6a)). It ran SPIR-V from
-Chrome 160's version of Tint with and without the guards. With them, three of
-the four kernels tested take 20 to 77 times as long, and without them the driver
-unrolls those loops by itself. To confirm it in Chrome, run the page again with
+Chrome 160's version of Tint with and without the guards. With them, `array-8`,
+`array-16`, `filter-8`, and `kuwahara` take 6 to 77 times as long, and without
+them the driver unrolls those loops by itself. To confirm it in Chrome, run the page again with
 Chrome started with
 `--disable-dawn-features=vulkan_guard_control_flow_conditions`.
 

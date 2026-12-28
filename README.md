@@ -92,8 +92,8 @@ is part of WebKit.
   times as long as a loop unrolled in WGSL.
 - Chrome guards every branch on phones with Arm GPUs, and soon on phones with
   Qualcomm GPUs, which hides a loop's length. On a Pixel 6a, the guards stop
-  Arm's driver from unrolling loops that it otherwise unrolls, and make them 20
-  to 77 times as slow. The driver ignores a hint, with or without the guards.
+  Arm's driver from unrolling loops that it otherwise unrolls. Loops that index
+  small arrays then take 6 to 77 times as long. The driver ignores a hint, with or without the guards.
   Mesa's AMD driver acts on hints, but not on guarded loops.
 
 So for loops of up to about 16 iterations, unrolling in source is the more

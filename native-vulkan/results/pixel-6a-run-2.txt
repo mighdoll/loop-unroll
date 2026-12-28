@@ -1,0 +1,1757 @@
+loop-unroll-vulkan 1, loops with and without SPIR-V unroll hints
+
+GPU                    Mali-G78, integrated GPU, vendor 0x13b5, device 0x92020000
+Driver                 Mali-G78, v1.r54p3-01eac0.b7bab8bd9ef0d382e301fbaed9ccbae4, version 54.3.0
+Vulkan                 1.4.305, loader 1.4.0
+OS                     Android 17 (API 37), Google Pixel 6a, SoC Tensor, aarch64
+Driver statistics      yes
+Maximal reconvergence  yes
+Clock                  GPU timestamps, passes of about 10 ms
+
+Each number is a speedup over the loop, from the median of 12 rounds:
+2.00x is twice as fast. = marks a variant that the driver compiled to the
+same code as the loop, and ~ one with different code, where the driver
+reports statistics. loop ms is the loop's time in ms per million threads.
+The guards column says what Dawn's control-flow guards change, from the
+set without them. README.md explains each conclusion.
+
+Tint's SPIR-V, as Chrome 160 sends it to Arm GPUs, with control-flow guards
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion        guards
+array-8       692   0.99x=      0.99x=    52.2x~   ignored the hint  no change
+array-16     2757   1.04x=      1.01x=    18.9x~   ignored the hint  no change
+array-32     3148   1.12x=      0.99x=    1.05x~   unclear           no change
+filter-8     2405   0.85x=      0.90x=    17.0x~   ignored the hint  no change
+kuwahara     1602   0.59x=      0.62x=    4.53x~   ignored the hint  no change
+noise-8      17.3   0.99x=      1.00x=    1.10x~   ignored the hint  no change
+array-64    11929   1.00x=      1.00x=        -    no difference     no change
+
+array-8   The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.99x, with the same code, DontUnroll 0.99x, with the
+          same code, and unrolled in WGSL 52.21x). It ignored DontUnroll too.
+array-16  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 1.04x, with the same code, DontUnroll 1.01x, with the
+          same code, and unrolled in WGSL 18.89x). It ignored DontUnroll too.
+array-32  The timings vary too much to tell (Unroll 1.12x, with the same code,
+          DontUnroll 0.99x, with the same code, and unrolled in WGSL 1.05x).
+          Running again may help.
+filter-8  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.85x, with the same code, DontUnroll 0.90x, with the
+          same code, and unrolled in WGSL 16.96x). It ignored DontUnroll too.
+kuwahara  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.59x, with the same code, DontUnroll 0.62x, with the
+          same code, and unrolled in WGSL 4.53x). It ignored DontUnroll too.
+noise-8   The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.99x, with the same code, DontUnroll 1.00x, with the
+          same code, and unrolled in WGSL 1.10x). It ignored DontUnroll too.
+array-64  Neither hint makes a difference (Unroll 1.00x, with the same code,
+          DontUnroll 1.00x, with the same code). Either the driver ignores
+          loop controls, or unrolling doesn't matter for this loop.
+
+array-8   The guards don't change what the hints do. With the guards the loop
+          takes 54.35x as long. Unroll makes the guarded loop 0.99x as fast,
+          and unrolled in WGSL 52.21x.
+array-16  The guards don't change what the hints do. With the guards the loop
+          takes 19.12x as long. Unroll makes the guarded loop 1.04x as fast,
+          and unrolled in WGSL 18.89x.
+array-32  The guards don't change what the hints do. With the guards the loop
+          takes 1.06x as long. Unroll makes the guarded loop 1.12x as fast,
+          and unrolled in WGSL 1.05x.
+filter-8  The guards don't change what the hints do. With the guards the loop
+          takes 23.84x as long. Unroll makes the guarded loop 0.85x as fast,
+          and unrolled in WGSL 16.96x.
+kuwahara  The guards don't change what the hints do. With the guards the loop
+          takes 6.40x as long. Unroll makes the guarded loop 0.59x as fast,
+          and unrolled in WGSL 4.53x.
+noise-8   The guards don't change what the hints do. With the guards the loop
+          takes 1.11x as long. Unroll makes the guarded loop 0.99x as fast,
+          and unrolled in WGSL 1.10x.
+array-64  The guards don't change what the hints do. With the guards the loop
+          takes 1.01x as long. Unroll makes the guarded loop 1.00x as fast.
+
+The same as Chrome 160 sends to Arm GPUs, without the guards
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion
+array-8      12.7   0.99x=      1.00x=    0.99x=   no difference
+array-16      144   0.98x=      0.95x=    1.00x=   no difference
+array-32     2960   0.91x=      0.95x=    0.95x~   unclear
+filter-8      101   1.00x=      1.00x=    1.01x=   no difference
+kuwahara      250   1.01x=      1.01x=    0.96x=   no difference
+noise-8      15.6   0.99x=      1.00x=    1.00x=   no difference
+array-64    11856   0.99x=      1.00x=        -    no difference
+
+array-8   Neither hint makes a difference (Unroll 0.99x, with the same code,
+          DontUnroll 1.00x, with the same code, and unrolled in WGSL 0.99x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+array-16  Neither hint makes a difference (Unroll 0.98x, with the same code,
+          DontUnroll 0.95x, with the same code, and unrolled in WGSL 1.00x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+array-32  The timings vary too much to tell (Unroll 0.91x, with the same code,
+          DontUnroll 0.95x, with the same code, and unrolled in WGSL 0.95x).
+          Running again may help.
+filter-8  Neither hint makes a difference (Unroll 1.00x, with the same code,
+          DontUnroll 1.00x, with the same code, and unrolled in WGSL 1.01x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+kuwahara  Neither hint makes a difference (Unroll 1.01x, with the same code,
+          DontUnroll 1.01x, with the same code, and unrolled in WGSL 0.96x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+noise-8   Neither hint makes a difference (Unroll 0.99x, with the same code,
+          DontUnroll 1.00x, with the same code, and unrolled in WGSL 1.00x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+array-64  Neither hint makes a difference (Unroll 0.99x, with the same code,
+          DontUnroll 1.00x, with the same code). Either the driver ignores
+          loop controls, or unrolling doesn't matter for this loop.
+
+Tint's SPIR-V, as Chrome sends it to GPUs without control-flow guards
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion
+array-8      12.8   1.00x=      1.00x=    1.00x=   no difference
+array-16      147   0.97x=      1.01x=    0.97x=   no difference
+array-32     2925   0.93x=      0.95x=    0.93x~   unclear
+filter-8      104   1.00x=      0.99x=    1.00x=   no difference
+kuwahara not run: skipped on Arm GPU (no direct variable access for texture handles)
+noise-8      15.6   0.99x=      1.00x=    1.00x=   no difference
+array-64    12340   1.00x=      1.01x=        -    no difference
+
+array-8   Neither hint makes a difference (Unroll 1.00x, with the same code,
+          DontUnroll 1.00x, with the same code, and unrolled in WGSL 1.00x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+array-16  Neither hint makes a difference (Unroll 0.97x, with the same code,
+          DontUnroll 1.01x, with the same code, and unrolled in WGSL 0.97x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+array-32  The timings vary too much to tell (Unroll 0.93x, with the same code,
+          DontUnroll 0.95x, with the same code, and unrolled in WGSL 0.93x).
+          Running again may help.
+filter-8  Neither hint makes a difference (Unroll 1.00x, with the same code,
+          DontUnroll 0.99x, with the same code, and unrolled in WGSL 1.00x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+noise-8   Neither hint makes a difference (Unroll 0.99x, with the same code,
+          DontUnroll 1.00x, with the same code, and unrolled in WGSL 1.00x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+array-64  Neither hint makes a difference (Unroll 1.00x, with the same code,
+          DontUnroll 1.01x, with the same code). Either the driver ignores
+          loop controls, or unrolling doesn't matter for this loop.
+
+naga's SPIR-V, as Firefox sends it
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion
+array-8       710   0.98x=      0.91x=    58.1x~   ignored the hint
+array-16     2474   0.81x=      0.81x=    16.2x~   ignored the hint
+array-32     3094   0.98x=      1.01x=    1.19x~   ignored the hint
+filter-8     2887   1.01x=      0.93x=    22.5x~   ignored the hint
+kuwahara not run: skipped on Arm GPU (no direct variable access for texture handles)
+noise-8      17.8   1.00x=      1.00x=    1.15x~   ignored the hint
+array-64    12156   0.99x=      1.00x=        -    no difference
+
+array-8   The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.98x, with the same code, DontUnroll 0.91x, with the
+          same code, and unrolled in WGSL 58.13x). It ignored DontUnroll too.
+array-16  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.81x, with the same code, DontUnroll 0.81x, with the
+          same code, and unrolled in WGSL 16.17x). It ignored DontUnroll too.
+array-32  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.98x, with the same code, DontUnroll 1.01x, with the
+          same code, and unrolled in WGSL 1.19x). It ignored DontUnroll too.
+filter-8  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 1.01x, with the same code, DontUnroll 0.93x, with the
+          same code, and unrolled in WGSL 22.50x). It ignored DontUnroll too.
+noise-8   The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 1.00x, with the same code, DontUnroll 1.00x, with the
+          same code, and unrolled in WGSL 1.15x). It ignored DontUnroll too.
+array-64  Neither hint makes a difference (Unroll 0.99x, with the same code,
+          DontUnroll 1.00x, with the same code). Either the driver ignores
+          loop controls, or unrolling doesn't matter for this loop.
+
+Tint's SPIR-V with maximal reconvergence, which Chrome doesn't use yet
+kernel    loop ms   Unroll  DontUnroll  WGSL let   conclusion        change
+array-8       675   0.98x=      0.97x=    52.4x~   ignored the hint  changed
+array-16     3031   1.01x=      1.01x=    13.3x~   ignored the hint  changed
+array-32     3541   1.10x=      1.04x=    1.04x~   no difference     unclear
+filter-8     2955   0.99x=      1.00x=    23.8x~   ignored the hint  changed
+kuwahara not run: skipped on Arm GPU (no direct variable access for texture handles)
+noise-8      17.3   1.00x=      1.00x=    1.10x~   ignored the hint  changed
+array-64    12224   1.00x=      1.00x=        -    no difference     same
+
+The mode changes the conclusion for array-8 (no difference -> ignored the
+hint), array-16 (no difference -> ignored the hint), filter-8 (no difference
+-> ignored the hint), and noise-8 (no difference -> ignored the hint). For
+array-32, the conclusion with or without the mode is unclear, so the two can't
+be compared.
+array-8   The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.98x, with the same code, DontUnroll 0.97x, with the
+          same code, and unrolled in WGSL 52.38x). It ignored DontUnroll too.
+array-16  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 1.01x, with the same code, DontUnroll 1.01x, with the
+          same code, and unrolled in WGSL 13.32x). It ignored DontUnroll too.
+array-32  Neither hint makes a difference (Unroll 1.10x, with the same code,
+          DontUnroll 1.04x, with the same code, and unrolled in WGSL 1.04x).
+          Either the driver ignores loop controls, or unrolling doesn't matter
+          for this loop.
+filter-8  The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 0.99x, with the same code, DontUnroll 1.00x, with the
+          same code, and unrolled in WGSL 23.76x). It ignored DontUnroll too.
+noise-8   The driver ignored the hint, though unrolling in WGSL makes the loop
+          faster (Unroll 1.00x, with the same code, DontUnroll 1.00x, with the
+          same code, and unrolled in WGSL 1.10x). It ignored DontUnroll too.
+array-64  Neither hint makes a difference (Unroll 1.00x, with the same code,
+          DontUnroll 1.00x, with the same code). Either the driver ignores
+          loop controls, or unrolling doesn't matter for this loop.
+
+Measurements
+
+Times are in ms per million threads: the median, p10, and p90 of 12
+rounds. A pass is `repeats` dispatches of `workgroups` workgroups of 64
+threads. The output column gives the largest difference from Tint's loop
+as a fraction of the tolerance, 1% + 0.0001. Statistics marked (ignored)
+are hashes or differ between two compiles of the loop, so they can't show
+a difference in code. A variant's statistics list only those that differ
+from the loop's. The pipeline cache data's size and hash are recorded, but
+decide nothing, because they can change with the SPIR-V for the same code.
+
+array-8, Small arrays, 8 iterations. Outputs checked over 16384 threads, 5 s.
+  Tint
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          12.79   12.78   12.79      12096        1     22ms ok 0.00  3 None
+    Unroll        12.81   12.81   12.81      11097        1     12ms ok 0.00  2 Unroll, 1 None
+    DontUnroll    12.81   12.81   12.82       9050        1     10ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      12.81   12.81   12.82      11094        1     10ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2729 bytes (ad60195feb64b39c), Unroll 2729 bytes
+          (998c9be893530e2d), DontUnroll 2729 bytes (2caccbd5221d49f1), WGSL
+          let 2729 bytes (6957bcea18ffb519)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.73438, Compute shader: Arithmetic FMA (Valhall only)
+          1.73438, Compute shader: Arithmetic CVT (Valhall only) 1.1875,
+          Compute shader: Arithmetic SFU (Valhall only) 0.6875, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          691.9   673.6   700.4        256        1     10ms ok 0.00  3 None
+    Unroll        698.9   675.1    1053        256        1      9ms ok 0.00  2 Unroll, 1 None
+    DontUnroll      699   680.4   815.9        256        1      9ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      13.25   13.25   13.26       7798        1     11ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2181 bytes (ecaabe247edc287f), Unroll 2181 bytes
+          (bda86c90ee22e59c), DontUnroll 2181 bytes (fecbbf3f0d068161), WGSL
+          let 3005 bytes (477be3b6f457a0f8)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 160, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.04688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.04688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.625, Compute shader:
+          Load Store 12.5, Compute shader: Varying 0, Compute shader: Texture
+          0, Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          20, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.1875,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 16, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 0, Compute shader: Registers allocated 64,
+          Compute shader: Registers used 64, Compute shader: Arithmetic
+          1.73438, Compute shader: Arithmetic FMA (Valhall only) 1.73438,
+          Compute shader: Arithmetic CVT (Valhall only) 1.21875, Compute
+          shader: Arithmetic SFU (Valhall only) 0.875, Compute shader: Load
+          Store 2
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          12.73   12.73   12.73       9588        1     10ms ok 0.00  3 None
+    Unroll         12.8    12.8    12.8      11088        1     10ms ok 0.00  2 Unroll, 1 None
+    DontUnroll    12.78   12.77   12.78      12064        1     10ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      12.81    12.8   12.81      11084        1     10ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2729 bytes (8ec8bf5f1964371f), Unroll 2729 bytes
+          (ce38f0ccc2e783c0), DontUnroll 2729 bytes (348a30a0e8d0effc), WGSL
+          let 2729 bytes (f73b3b838ee3aa31)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.73438, Compute shader: Arithmetic FMA (Valhall only)
+          1.73438, Compute shader: Arithmetic CVT (Valhall only) 1.1875,
+          Compute shader: Arithmetic SFU (Valhall only) 0.6875, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint with maximal reconvergence
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          675.1   665.6   703.6        256        1     11ms ok 0.00  3 None
+    Unroll          688   679.1    1031        256        1      9ms ok 0.00  2 Unroll, 1 None
+    DontUnroll    697.8   667.1    1080        256        1      9ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      12.89   12.88   12.89      11961        1     12ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2033 bytes (a93afb744f782a0c), Unroll 2033 bytes
+          (eb2ce198aadb420d), DontUnroll 2033 bytes (649b7e6667f66a73), WGSL
+          let 2825 bytes (5c86c7f263ef0250)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 160, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.29688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.29688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.3125, Compute
+          shader: Load Store 12.5, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 0, Compute shader: Registers allocated 64,
+          Compute shader: Registers used 63, Compute shader: Arithmetic
+          1.73438, Compute shader: Arithmetic FMA (Valhall only) 1.73438,
+          Compute shader: Arithmetic CVT (Valhall only) 1.375, Compute shader:
+          Arithmetic SFU (Valhall only) 0.6875, Compute shader: Load Store 2
+  naga
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          710.2   693.2    1076        256        1     18ms ok 0.00  3 None
+    Unroll        721.4   693.9    1010        256        1     10ms ok 0.00  2 Unroll, 1 None
+    DontUnroll    777.1   687.7    1077        256        1     10ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      12.22   12.21   12.23      11619        1     14ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 1981 bytes (32687851d89e6eaa), Unroll 1981 bytes
+          (154f7e538ee1a5d1), DontUnroll 1981 bytes (cfeae6c25d543497), WGSL
+          let 2997 bytes (13f20b5f1d1183dc)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 160, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.23438, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.23438,
+          Compute shader: Arithmetic SFU (Valhall only) 0.5, Compute shader:
+          Load Store 12.5, Compute shader: Varying 0, Compute shader: Texture
+          0, Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          8, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA (Valhall
+          only) 0, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 0, Compute shader: Registers allocated 64,
+          Compute shader: Registers used 64, Compute shader: Arithmetic
+          1.73438, Compute shader: Arithmetic FMA (Valhall only) 1.73438,
+          Compute shader: Arithmetic CVT (Valhall only) 1.73438, Compute
+          shader: Arithmetic SFU (Valhall only) 0.625, Compute shader: Load
+          Store 2, Compute pilot shader: Registers used 9, Compute pilot
+          shader: Arithmetic CVT (Valhall only) 0.125, Compute pilot shader:
+          Load Store 13
+  The loop's code with maximal reconvergence is different.
+
+array-16, Small arrays, 16 iterations. Outputs checked over 12544 threads, 11 s.
+  Tint
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          147.4   146.8   147.6        890        1     94ms ok 0.00  3 None
+    Unroll        151.3   150.7   151.8        852        1     26ms ok 0.00  2 Unroll, 1 None
+    DontUnroll    146.3     146   146.7        944        1     19ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      151.7   151.2   152.4        849        1     19ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 4977 bytes (ca073e8968056377), Unroll 4977 bytes
+          (c8070dace87b8035), DontUnroll 4977 bytes (5fe803c243f60d63), WGSL
+          let 4977 bytes (653f04d37e49e582)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 104, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 104, Compute shader:
+          Arithmetic 3.48438, Compute shader: Arithmetic FMA (Valhall only)
+          3.48438, Compute shader: Arithmetic CVT (Valhall only) 1.9375,
+          Compute shader: Arithmetic SFU (Valhall only) 1.1875, Compute
+          shader: Load Store 26.75, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 14, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2757    2631    2783        256        1     11ms ok 0.00  3 None
+    Unroll         2642    2618    2783        256        1     10ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     2729    2624    2768        256        1     10ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let        146   145.6   146.4        954        1     20ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2261 bytes (b95cdf18b7dacea3), Unroll 2261 bytes
+          (39ac74f1b79b70f6), DontUnroll 2261 bytes (5971cfb1c738257c), WGSL
+          let 5253 bytes (1b01731aa37b081e)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 320, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.04688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.04688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.625, Compute shader:
+          Load Store 15, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          20, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.1875,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 16, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 104, Compute shader: Registers allocated
+          64, Compute shader: Registers used 64, Compute shader: Spill size
+          104, Compute shader: Arithmetic 3.48438, Compute shader: Arithmetic
+          FMA (Valhall only) 3.48438, Compute shader: Arithmetic CVT (Valhall
+          only) 1.96875, Compute shader: Arithmetic SFU (Valhall only) 1.375,
+          Compute shader: Load Store 26.75
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          144.2   143.8   144.5        988        1     19ms ok 0.00  3 None
+    Unroll        147.4     147   147.7       1024        1     19ms ok 0.00  2 Unroll, 1 None
+    DontUnroll    151.5   150.5   151.9        848        1     19ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      143.8   143.2   144.1        991        1     19ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 4977 bytes (f71bdec1d295e11d), Unroll 4977 bytes
+          (dfaeadae44afcb5c), DontUnroll 4977 bytes (3d24fbcc8fff79bb), WGSL
+          let 4977 bytes (0272be78c8819df5)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 104, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 104, Compute shader:
+          Arithmetic 3.48438, Compute shader: Arithmetic FMA (Valhall only)
+          3.48438, Compute shader: Arithmetic CVT (Valhall only) 1.9375,
+          Compute shader: Arithmetic SFU (Valhall only) 1.1875, Compute
+          shader: Load Store 26.75, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 14, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint with maximal reconvergence
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           3031    2854    3064        256        1     10ms ok 0.00  3 None
+    Unroll         3012    2863    3042        256        1     10ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     2988    2887    3018        256        1     10ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let      227.6   226.9   228.1        753        1     24ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2113 bytes (8c0d2073e0e51165), Unroll 2113 bytes
+          (b48aa56ba4786393), DontUnroll 2113 bytes (0e927a0700da6776), WGSL
+          let 5457 bytes (655b101e8f075d1a)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 320, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.29688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.29688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.3125, Compute
+          shader: Load Store 15, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 128, Compute shader: Registers allocated
+          64, Compute shader: Registers used 64, Compute shader: Spill size
+          128, Compute shader: Arithmetic 3.48438, Compute shader: Arithmetic
+          FMA (Valhall only) 3.48438, Compute shader: Arithmetic CVT (Valhall
+          only) 2.5625, Compute shader: Arithmetic SFU (Valhall only) 1.1875,
+          Compute shader: Load Store 31.75
+  naga
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2474    2357    2516        196        1     11ms ok 0.00  3 None
+    Unroll         3048    2929    3072        256        1     12ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     3037    2900    3075        256        1     11ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let        153   152.5   153.1        902        1     23ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2077 bytes (dba73f66f9d969c9), Unroll 2077 bytes
+          (a4473281381040a9), DontUnroll 2077 bytes (90c359c69c65636d), WGSL
+          let 5685 bytes (4af9f0142e920112)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 320, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.23438, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.23438,
+          Compute shader: Arithmetic SFU (Valhall only) 0.5, Compute shader:
+          Load Store 15, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          8, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA (Valhall
+          only) 0, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 104, Compute shader: Registers allocated
+          64, Compute shader: Registers used 64, Compute shader: Spill size
+          104, Compute shader: Arithmetic 3.48438, Compute shader: Arithmetic
+          FMA (Valhall only) 3.48438, Compute shader: Arithmetic CVT (Valhall
+          only) 3.15625, Compute shader: Arithmetic SFU (Valhall only) 1.125,
+          Compute shader: Load Store 29.75, Compute pilot shader: Registers
+          used 9, Compute pilot shader: Arithmetic CVT (Valhall only) 0.125,
+          Compute pilot shader: Load Store 13
+  The loop's code with maximal reconvergence is different.
+
+array-32, Small arrays, 32 iterations. Outputs checked over 4096 threads, 9 s.
+  Tint
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2925    2351    3232        117        1    221ms ok 0.00  3 None
+    Unroll         3133    2873    3176        115        1     62ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     3068    2451    3224        119        1     62ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let       3132    2889    3159        123        1     61ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 11121 bytes (024cd23abe58f22a), Unroll 11121 bytes
+          (76aabf8280611c31), DontUnroll 11121 bytes (8e7785af197f2552), WGSL
+          let 11081 bytes (71373bcc191d3b66)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 496, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 496, Compute shader:
+          Arithmetic 6.98438, Compute shader: Arithmetic FMA (Valhall only)
+          6.98438, Compute shader: Arithmetic CVT (Valhall only) 3.82812,
+          Compute shader: Arithmetic SFU (Valhall only) 2.1875, Compute
+          shader: Load Store 120.5, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 14, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 488, Compute shader: Spill size 488,
+          Compute shader: Load Store 119.25
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           3148    3054    3493         64        1     15ms ok 0.00  3 None
+    Unroll         2807    2643    3492         64        1     14ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     3189    2661    3383         64        1     14ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let       2994    2348    3092        116        1     62ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2421 bytes (74d63d298203891f), Unroll 2421 bytes
+          (64c10e01d5e58f9d), DontUnroll 2421 bytes (4e076895d23160f9), WGSL
+          let 11413 bytes (093dca5a2d142295)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 640, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.04688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.04688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.625, Compute shader:
+          Load Store 20, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          20, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.1875,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 16, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 488, Compute shader: Registers allocated
+          64, Compute shader: Registers used 64, Compute shader: Spill size
+          488, Compute shader: Arithmetic 6.98438, Compute shader: Arithmetic
+          FMA (Valhall only) 6.98438, Compute shader: Arithmetic CVT (Valhall
+          only) 3.9375, Compute shader: Arithmetic SFU (Valhall only) 2.375,
+          Compute shader: Load Store 119.75
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2960    2377    3102        115        1     62ms ok 0.00  3 None
+    Unroll         3241    2805    3269        119        1     62ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     3122    2352    3201        115        1     62ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let       3116    3023    3199        121        1     61ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 11121 bytes (e11d8b401bc5a481), Unroll 11121 bytes
+          (ec61e312a3adc9bc), DontUnroll 11121 bytes (dbb64a13ede7f65f), WGSL
+          let 11081 bytes (b6608058d7a340be)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 496, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 496, Compute shader:
+          Arithmetic 6.98438, Compute shader: Arithmetic FMA (Valhall only)
+          6.98438, Compute shader: Arithmetic CVT (Valhall only) 3.82812,
+          Compute shader: Arithmetic SFU (Valhall only) 2.1875, Compute
+          shader: Load Store 120.5, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 14, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 488, Compute shader: Spill size 488,
+          Compute shader: Load Store 119.25
+  Tint with maximal reconvergence
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           3541    2884    3590         64        1     14ms ok 0.00  3 None
+    Unroll         3227    2661    3482         64        1     13ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     3405    3155    3574         64        1     13ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let       3399    3186    3458         64        1     74ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2273 bytes (436be03b8108aab1), Unroll 2273 bytes
+          (01129893f20603db), DontUnroll 2273 bytes (585e80d5978b9f00), WGSL
+          let 11633 bytes (68aeee05c06b24f5)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 640, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.29688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.29688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.3125, Compute
+          shader: Load Store 20, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 608, Compute shader: Registers allocated
+          64, Compute shader: Registers used 64, Compute shader: Spill size
+          608, Compute shader: Arithmetic 6.98438, Compute shader: Arithmetic
+          FMA (Valhall only) 6.98438, Compute shader: Arithmetic CVT (Valhall
+          only) 3.875, Compute shader: Arithmetic SFU (Valhall only) 2.1875,
+          Compute shader: Load Store 135.75
+  naga
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           3094    2936    3414         64        1     15ms ok 0.00  3 None
+    Unroll         3143    2683    3406         64        1     15ms ok 0.00  2 Unroll, 1 None
+    DontUnroll     3077    2701    3308         64        1     15ms ok 0.00  2 DontUnroll, 1 None
+    WGSL let       2604    2261    2637         64        1     68ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2237 bytes (90b797ab6dd319cd), Unroll 2237 bytes
+          (2fb7fef21957ca22), DontUnroll 2237 bytes (9c646ccf67be3e8a), WGSL
+          let 13885 bytes (aee64d28017f2a44)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 640, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.23438, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.23438,
+          Compute shader: Arithmetic SFU (Valhall only) 0.5, Compute shader:
+          Load Store 20, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          8, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA (Valhall
+          only) 0, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 552, Compute shader: Registers allocated
+          64, Compute shader: Registers used 64, Compute shader: Spill size
+          552, Compute shader: Arithmetic 6.98438, Compute shader: Arithmetic
+          FMA (Valhall only) 6.98438, Compute shader: Arithmetic CVT (Valhall
+          only) 6.59375, Compute shader: Arithmetic SFU (Valhall only) 2.125,
+          Compute shader: Load Store 163, Compute pilot shader: Registers used
+          9, Compute pilot shader: Arithmetic CVT (Valhall only) 0.125,
+          Compute pilot shader: Load Store 13
+  The loop's code with maximal reconvergence is different.
+
+filter-8, Image filter, 8 sectors. Outputs checked over 9216 threads, 9 s.
+  Tint
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          104.4   101.1   107.6       1558        1    137ms ok 0.00  4 None
+    Unroll        104.3   100.6   105.6       1549        1     31ms ok 0.00  2 Unroll, 2 None
+    DontUnroll    105.1   103.2   107.8       1554        1     28ms ok 0.00  2 DontUnroll, 2 None
+    WGSL let      104.8   101.3   106.9       1555        1     28ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 5833 bytes (44b3ab3b3e7e616d), Unroll 5833 bytes
+          (ef245e42c35511ee), DontUnroll 5833 bytes (8c409519f8f12513), WGSL
+          let 5833 bytes (2f86413f0be1f472)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 64, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 64, Compute shader:
+          Arithmetic 4.96875, Compute shader: Arithmetic FMA (Valhall only)
+          4.96875, Compute shader: Arithmetic CVT (Valhall only) 2.90625,
+          Compute shader: Arithmetic SFU (Valhall only) 1.625, Compute shader:
+          Load Store 14.5, Compute shader: Varying 0, Compute shader: Texture
+          0, Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          14, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.15625,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 14, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2405    2261    2507        144        1     17ms ok 0.00  4 None
+    Unroll         2817    2630    3069        204        1     17ms ok 0.00  2 Unroll, 2 None
+    DontUnroll     2662    2575    2847        199        1     17ms ok 0.00  2 DontUnroll, 2 None
+    WGSL let      141.8   141.2   143.8        993        1     28ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 3357 bytes (2251ca050cd6dbb7), Unroll 3357 bytes
+          (5e244af2032fb28a), DontUnroll 3357 bytes (589acb4ce4a57a25), WGSL
+          let 6245 bytes (2126b0d05854c6fe)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 320, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 63, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.59375, Compute shader: Arithmetic FMA (Valhall only)
+          1.35938, Compute shader: Arithmetic CVT (Valhall only) 1.59375,
+          Compute shader: Arithmetic SFU (Valhall only) 1.1875, Compute
+          shader: Load Store 24, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 18, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.3125, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.1875, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.3125, Compute pilot shader: Load Store 18, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 72, Compute shader: Registers used 64,
+          Compute shader: Spill size 72, Compute shader: Arithmetic 4.96875,
+          Compute shader: Arithmetic FMA (Valhall only) 4.96875, Compute
+          shader: Arithmetic CVT (Valhall only) 2.78125, Compute shader:
+          Arithmetic SFU (Valhall only) 1.875, Compute shader: Load Store
+          21.75
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          100.9   100.6   102.8       1024        1     28ms ok 0.00  4 None
+    Unroll        100.7   100.2   101.2       1024        1     28ms ok 0.00  2 Unroll, 2 None
+    DontUnroll      101   100.4   102.5       1024        1     28ms ok 0.00  2 DontUnroll, 2 None
+    WGSL let      99.95   99.59   100.9       1016        1     28ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 5833 bytes (dccee51b3ca559c3), Unroll 5833 bytes
+          (2f758a4ad70f9d85), DontUnroll 5833 bytes (4af0237892ddbf6b), WGSL
+          let 5833 bytes (77d064d198615d80)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 64, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 64, Compute shader:
+          Arithmetic 4.96875, Compute shader: Arithmetic FMA (Valhall only)
+          4.96875, Compute shader: Arithmetic CVT (Valhall only) 2.90625,
+          Compute shader: Arithmetic SFU (Valhall only) 1.625, Compute shader:
+          Load Store 14.5, Compute shader: Varying 0, Compute shader: Texture
+          0, Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          14, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.15625,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 14, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint with maximal reconvergence
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2955    2848    3058        166        1     19ms ok 0.00  4 None
+    Unroll         2972    2837    3157        175        1     16ms ok 0.00  2 Unroll, 2 None
+    DontUnroll     2962    2887    3071        167        1     16ms ok 0.00  2 DontUnroll, 2 None
+    WGSL let      124.4     124   126.9       1024        1     27ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 3217 bytes (d7fe81f3b1d7a37a), Unroll 3217 bytes
+          (0a14c990548270e3), DontUnroll 3217 bytes (16758560631db993), WGSL
+          let 5553 bytes (9da914109c3cb7f8)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 320, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 58, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.84375, Compute shader: Arithmetic FMA (Valhall only)
+          1.35938, Compute shader: Arithmetic CVT (Valhall only) 1.84375,
+          Compute shader: Arithmetic SFU (Valhall only) 0.8125, Compute
+          shader: Load Store 24, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 13, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.25, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.140625, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.25, Compute pilot shader: Load Store 14, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 68, Compute shader: Registers used 64,
+          Compute shader: Spill size 68, Compute shader: Arithmetic 4.96875,
+          Compute shader: Arithmetic FMA (Valhall only) 4.96875, Compute
+          shader: Arithmetic CVT (Valhall only) 2.07812, Compute shader:
+          Arithmetic SFU (Valhall only) 1.625, Compute shader: Load Store
+          18.75
+  naga
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           2887    2616    3477        206        1     18ms ok 0.00  4 None
+    Unroll         2855    2513    3145        207        1     18ms ok 0.00  2 Unroll, 2 None
+    DontUnroll     3103    2647    3463        194        1     18ms ok 0.00  2 DontUnroll, 2 None
+    WGSL let      128.3   124.4   133.5       1024        1     25ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 3189 bytes (bb9617aa60ac5c85), Unroll 3189 bytes
+          (26a685d42e2020e1), DontUnroll 3189 bytes (44d57a7ba27ac277), WGSL
+          let 5381 bytes (22249d3079025c0b)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 320, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 63, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.76562, Compute shader: Arithmetic FMA (Valhall only)
+          1.35938, Compute shader: Arithmetic CVT (Valhall only) 1.76562,
+          Compute shader: Arithmetic SFU (Valhall only) 1, Compute shader:
+          Load Store 24.25, Compute shader: Varying 0, Compute shader: Texture
+          0, Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          13, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.140625,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 14, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 64, Compute shader: Registers used 64,
+          Compute shader: Spill size 64, Compute shader: Arithmetic 4.96875,
+          Compute shader: Arithmetic FMA (Valhall only) 4.96875, Compute
+          shader: Arithmetic CVT (Valhall only) 1.95312, Compute shader:
+          Arithmetic SFU (Valhall only) 1.6875, Compute shader: Load Store
+          16.25
+  The loop's code with maximal reconvergence is different.
+
+kuwahara, Blender's Kuwahara filter. Outputs checked over 6400 threads, 3 s.
+  Tint, not run: skipped on Arm GPU (no direct variable access for texture handles)
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop           1602    1406    1726        100        1     72ms ok 0.00  6 None
+    Unroll         2711    2533    2878        186        1     32ms ok 0.00  4 Unroll, 2 None
+    DontUnroll     2602    2413    2681        202        1     32ms ok 0.00  4 DontUnroll, 2 None
+    WGSL let      353.9   347.2   364.2        384        1     62ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 4721 bytes (2f70b60b36d19d1a), Unroll 4721 bytes
+          (a2128b4f73361024), DontUnroll 4721 bytes (4f5236a36e0f65e4), WGSL
+          let 8353 bytes (0701155259f117c2)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 304, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 2.8125, Compute shader: Arithmetic FMA (Valhall only)
+          2.125, Compute shader: Arithmetic CVT (Valhall only) 2.51562,
+          Compute shader: Arithmetic SFU (Valhall only) 2.8125, Compute
+          shader: Load Store 25.75, Compute shader: Varying 0, Compute shader:
+          Texture 1.25, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 30, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.375, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0.046875, Compute pilot shader: Arithmetic CVT
+          (Valhall only) 0.234375, Compute pilot shader: Arithmetic SFU
+          (Valhall only) 0.375, Compute pilot shader: Load Store 18, Compute
+          pilot shader: Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: TLS size 160, Compute shader: Spill size 148,
+          Compute shader: Arithmetic 6.0625, Compute shader: Arithmetic FMA
+          (Valhall only) 5.95312, Compute shader: Arithmetic CVT (Valhall
+          only) 3.5625, Compute shader: Arithmetic SFU (Valhall only) 6.0625,
+          Compute shader: Load Store 33
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          250.3     248   258.7        533        1     45ms ok 0.00  6 None
+    Unroll        246.9     245     248        557        1     45ms ok 0.00  4 Unroll, 2 None
+    DontUnroll    246.9   244.8     248        556        1     45ms ok 0.00  4 DontUnroll, 2 None
+    WGSL let      260.3   257.6   262.5        471        1     47ms ok 0.00  2 None
+    Pipeline cache data:
+          loop 8229 bytes (4be3ef8bc119ac2a), Unroll 8229 bytes
+          (29a79c44b65745ff), DontUnroll 8229 bytes (d725cacf7043f383), WGSL
+          let 8229 bytes (3615f87873c3183b)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 144, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 64, Compute shader:
+          Registers used 64, Compute shader: Spill size 144, Compute shader:
+          Arithmetic 5.95312, Compute shader: Arithmetic FMA (Valhall only)
+          5.95312, Compute shader: Arithmetic CVT (Valhall only) 4, Compute
+          shader: Arithmetic SFU (Valhall only) 5.4375, Compute shader: Load
+          Store 32, Compute shader: Varying 0, Compute shader: Texture 1.25,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          22, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0.046875, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.15625, Compute pilot shader: Arithmetic SFU (Valhall only) 0.25,
+          Compute pilot shader: Load Store 15, Compute pilot shader: Varying
+          0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint with maximal reconvergence, not run: skipped on Arm GPU (no direct variable access for texture handles)
+  naga, not run: skipped on Arm GPU (no direct variable access for texture handles)
+
+noise-8, Noise, 8 octaves, no arrays. Outputs checked over 65536 threads, 5 s.
+  Tint
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          15.64   15.56   16.13       9868        1     42ms ok 0.00  2 None
+    Unroll        15.82   15.59   16.45       9875        1     24ms ok 0.00  1 Unroll, 1 None
+    DontUnroll    15.63   15.59   16.01       9903        1     20ms ok 0.00  1 DontUnroll, 1 None
+    WGSL let       15.6   15.55   16.37       9838        1     20ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 5913 bytes (6c174241c1340ed9), Unroll 5913 bytes
+          (b9d12cb503f83dd2), DontUnroll 5913 bytes (bd6ebd115d5cf2d8), WGSL
+          let 5913 bytes (9202ce71ecc16e05)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 7.125, Compute shader: Arithmetic FMA (Valhall only)
+          7.125, Compute shader: Arithmetic CVT (Valhall only) 1.73438,
+          Compute shader: Arithmetic SFU (Valhall only) 0.1875, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 14, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          17.31   17.27   17.46       2932        1     11ms ok 0.00  2 None
+    Unroll        17.41   17.32   17.44       6717        1      9ms ok 0.00  1 Unroll, 1 None
+    DontUnroll    17.28   17.25   17.33       8950        1     10ms ok 0.00  1 DontUnroll, 1 None
+    WGSL let      15.68   15.62    15.7       9825        1     22ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2317 bytes (2f11abf147923ea8), Unroll 2317 bytes
+          (984b403c8e99b51a), DontUnroll 2317 bytes (2987e2492fb4232d), WGSL
+          let 6189 bytes (b1319e063b3c25f6)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 31, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 0.9375, Compute shader: Arithmetic FMA (Valhall only)
+          0.9375, Compute shader: Arithmetic CVT (Valhall only) 0.78125,
+          Compute shader: Arithmetic SFU (Valhall only) 0.5625, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 20, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.25, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.1875, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.25, Compute pilot shader: Load Store 16, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: Registers used 32, Compute shader: Arithmetic 7.125,
+          Compute shader: Arithmetic FMA (Valhall only) 7.125, Compute shader:
+          Arithmetic CVT (Valhall only) 1.76562, Compute shader: Arithmetic
+          SFU (Valhall only) 0.375
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          15.57   15.54   15.63       9761        1     21ms ok 0.00  2 None
+    Unroll        15.67   15.61   15.69       9925        1     22ms ok 0.00  1 Unroll, 1 None
+    DontUnroll    15.56   15.54   15.63       9822        1     21ms ok 0.00  1 DontUnroll, 1 None
+    WGSL let      15.59   15.54   15.67       9747        1     23ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 5913 bytes (f9ffc36415a636e5), Unroll 5913 bytes
+          (073dbb1a14559939), DontUnroll 5913 bytes (40e4e29897fc73e0), WGSL
+          let 5913 bytes (f63e8a50572d377c)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 7.125, Compute shader: Arithmetic FMA (Valhall only)
+          7.125, Compute shader: Arithmetic CVT (Valhall only) 1.73438,
+          Compute shader: Arithmetic SFU (Valhall only) 0.1875, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 14, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          the same as the loop's
+  Tint with maximal reconvergence
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          17.26   17.21   17.29       8504        1      9ms ok 0.00  2 None
+    Unroll        17.23   17.21   17.33       8165        1      8ms ok 0.00  1 Unroll, 1 None
+    DontUnroll    17.26    17.2    17.3       8184        1      9ms ok 0.00  1 DontUnroll, 1 None
+    WGSL let      15.62   15.58   15.66       9189        1     22ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2105 bytes (d190792df8aae205), Unroll 2105 bytes
+          (154f2b203aeed65d), DontUnroll 2105 bytes (5f5e5ef584130166), WGSL
+          let 6009 bytes (67d6fb2eefad0b75)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 29, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 0.9375, Compute shader: Arithmetic FMA (Valhall only)
+          0.9375, Compute shader: Arithmetic CVT (Valhall only) 0.890625,
+          Compute shader: Arithmetic SFU (Valhall only) 0.3125, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: Registers used 32, Compute shader: Arithmetic 7.125,
+          Compute shader: Arithmetic FMA (Valhall only) 7.125, Compute shader:
+          Arithmetic CVT (Valhall only) 1.92188, Compute shader: Arithmetic
+          SFU (Valhall only) 0.1875
+  naga
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop          17.83   17.79   17.85       8588        1     13ms ok 0.00  2 None
+    Unroll        17.84   17.81   17.88       8648        1     10ms ok 0.00  1 Unroll, 1 None
+    DontUnroll    17.86   17.84   17.88       8631        1     14ms ok 0.00  1 DontUnroll, 1 None
+    WGSL let       15.5   15.46   15.59       9808        1     27ms ok 0.00  1 None
+    Pipeline cache data:
+          loop 2109 bytes (6015270415ca71b4), Unroll 2109 bytes
+          (ec87aba0504215d0), DontUnroll 2109 bytes (fa8b905487709644), WGSL
+          let 5861 bytes (0ce77b35bfb6bec8)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 0, Compute shader: WLS
+          size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 0.9375, Compute shader: Arithmetic FMA (Valhall only)
+          0.9375, Compute shader: Arithmetic CVT (Valhall only) 0.90625,
+          Compute shader: Arithmetic SFU (Valhall only) 0.4375, Compute
+          shader: Load Store 2, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+    WGSL let
+          Compute shader: Arithmetic 7.125, Compute shader: Arithmetic FMA
+          (Valhall only) 7.125, Compute shader: Arithmetic CVT (Valhall only)
+          1.65625, Compute shader: Arithmetic SFU (Valhall only) 0.125,
+          Compute pilot shader: Registers used 9, Compute pilot shader:
+          Arithmetic CVT (Valhall only) 0.125, Compute pilot shader: Load
+          Store 13
+  The loop's code with maximal reconvergence is different.
+
+array-64, Small arrays, 64 iterations, loops only. Outputs checked over 4096 threads, 17 s.
+  Tint
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop       1.234e+041.159e+041.306e+04         64        1    228ms ok 0.00  3 None
+    Unroll     1.229e+041.148e+041.233e+04         64        1    195ms ok 0.00  2 Unroll, 1 None
+    DontUnroll 1.22e+041.153e+041.231e+04         64        1    191ms ok 0.00  2 DontUnroll, 1 None
+    Pipeline cache data:
+          loop 10489 bytes (811ef42619a10274), Unroll 10489 bytes
+          (a93979da7c58efb4), DontUnroll 10489 bytes (cf6ec3c0d318529c)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 1280, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 10.0469, Compute shader: Arithmetic FMA (Valhall only)
+          10.0469, Compute shader: Arithmetic CVT (Valhall only) 0.703125,
+          Compute shader: Arithmetic SFU (Valhall only) 0.25, Compute shader:
+          Load Store 96, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          14, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA (Valhall
+          only) 0, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+  Tint for Arm GPUs, with guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop       1.193e+041.183e+041.201e+04         64        1     28ms ok 0.00  3 None
+    Unroll     1.191e+041.183e+041.195e+04         64        1     27ms ok 0.00  2 Unroll, 1 None
+    DontUnroll 1.195e+041.188e+04 1.2e+04         64        1     27ms ok 0.00  2 DontUnroll, 1 None
+    Pipeline cache data:
+          loop 2741 bytes (e96c5ab24651db02), Unroll 2741 bytes
+          (418f84e88af1f964), DontUnroll 2741 bytes (509e55b955cffb1f)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 1280, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.04688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.04688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.625, Compute shader:
+          Load Store 30, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          20, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.25, Compute pilot shader: Arithmetic FMA (Valhall only)
+          0, Compute pilot shader: Arithmetic CVT (Valhall only) 0.1875,
+          Compute pilot shader: Arithmetic SFU (Valhall only) 0.25, Compute
+          pilot shader: Load Store 16, Compute pilot shader: Varying 0,
+          Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+  Tint for Arm GPUs, without guards
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop       1.186e+041.154e+041.196e+04         64        1    188ms ok 0.00  3 None
+    Unroll     1.197e+041.136e+041.21e+04         64        1    188ms ok 0.00  2 Unroll, 1 None
+    DontUnroll 1.189e+041.151e+041.205e+04         64        1    188ms ok 0.00  2 DontUnroll, 1 None
+    Pipeline cache data:
+          loop 10489 bytes (1ac9187ae946c03a), Unroll 10489 bytes
+          (2aad68caf4d72a37), DontUnroll 10489 bytes (c2a27e18894a187b)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 1280, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 10.0469, Compute shader: Arithmetic FMA (Valhall only)
+          10.0469, Compute shader: Arithmetic CVT (Valhall only) 0.703125,
+          Compute shader: Arithmetic SFU (Valhall only) 0.25, Compute shader:
+          Load Store 96, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          14, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA (Valhall
+          only) 0, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+  Tint with maximal reconvergence
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop       1.222e+041.21e+041.281e+04         64        1     28ms ok 0.00  3 None
+    Unroll     1.222e+041.197e+041.235e+04         64        1     26ms ok 0.00  2 Unroll, 1 None
+    DontUnroll 1.227e+041.207e+041.307e+04         64        1     26ms ok 0.00  2 DontUnroll, 1 None
+    Pipeline cache data:
+          loop 2593 bytes (18e3d7bcb006d839), Unroll 2593 bytes
+          (48ff5474f7a15dfe), DontUnroll 2593 bytes (002933fd35d42f23)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 1280, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 27, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.29688, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.29688,
+          Compute shader: Arithmetic SFU (Valhall only) 0.3125, Compute
+          shader: Load Store 30, Compute shader: Varying 0, Compute shader:
+          Texture 0, Compute pilot shader: Coverage false, Compute pilot
+          shader: Color read false, Compute pilot shader: Depth read false,
+          Compute pilot shader: Stencil read false, Compute pilot shader:
+          Depth write false, Compute pilot shader: Stencil write false,
+          Compute pilot shader: Pixel local storage read false, Compute pilot
+          shader: Pixel local storage write false, Compute pilot shader: Early
+          fragment test false, Compute pilot shader: Slow rayQuery false,
+          Compute pilot shader: TLS size 0, Compute pilot shader: WLS size 0,
+          Compute pilot shader: Registers allocated 32, Compute pilot shader:
+          Registers used 8, Compute pilot shader: Spill size 0, Compute pilot
+          shader: Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA
+          (Valhall only) 0, Compute pilot shader: Arithmetic CVT (Valhall
+          only) 0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+  naga
+    variant      median     p10     p90 workgroups  repeats  compile output   loop controls
+    loop       1.216e+041.205e+041.225e+04         64        1     28ms ok 0.00  3 None
+    Unroll     1.223e+041.212e+041.227e+04         64        1     27ms ok 0.00  2 Unroll, 1 None
+    DontUnroll 1.216e+041.201e+041.225e+04         64        1     28ms ok 0.00  2 DontUnroll, 1 None
+    Pipeline cache data:
+          loop 2557 bytes (acbb454a43e1f83b), Unroll 2557 bytes
+          (64a3c401d5757976), DontUnroll 2557 bytes (3a8416ddd4651350)
+    Driver statistics:
+    loop  Compute shader: Coverage false, Compute shader: Side effects true,
+          Compute shader: Color read false, Compute shader: Depth read false,
+          Compute shader: Stencil read false, Compute shader: Depth write
+          false, Compute shader: Stencil write false, Compute shader: Pixel
+          local storage read false, Compute shader: Pixel local storage write
+          false, Compute shader: Early fragment test false, Compute shader:
+          Slow rayQuery false, Compute shader: TLS size 1280, Compute shader:
+          WLS size 0, Compute shader: Registers allocated 32, Compute shader:
+          Registers used 32, Compute shader: Spill size 0, Compute shader:
+          Arithmetic 1.23438, Compute shader: Arithmetic FMA (Valhall only)
+          0.21875, Compute shader: Arithmetic CVT (Valhall only) 1.23438,
+          Compute shader: Arithmetic SFU (Valhall only) 0.5, Compute shader:
+          Load Store 30, Compute shader: Varying 0, Compute shader: Texture 0,
+          Compute pilot shader: Coverage false, Compute pilot shader: Color
+          read false, Compute pilot shader: Depth read false, Compute pilot
+          shader: Stencil read false, Compute pilot shader: Depth write false,
+          Compute pilot shader: Stencil write false, Compute pilot shader:
+          Pixel local storage read false, Compute pilot shader: Pixel local
+          storage write false, Compute pilot shader: Early fragment test
+          false, Compute pilot shader: Slow rayQuery false, Compute pilot
+          shader: TLS size 0, Compute pilot shader: WLS size 0, Compute pilot
+          shader: Registers allocated 32, Compute pilot shader: Registers used
+          8, Compute pilot shader: Spill size 0, Compute pilot shader:
+          Arithmetic 0.1875, Compute pilot shader: Arithmetic FMA (Valhall
+          only) 0, Compute pilot shader: Arithmetic CVT (Valhall only)
+          0.109375, Compute pilot shader: Arithmetic SFU (Valhall only)
+          0.1875, Compute pilot shader: Load Store 12, Compute pilot shader:
+          Varying 0, Compute pilot shader: Texture 0
+    Unroll
+          the same as the loop's
+    DontUnroll
+          the same as the loop's
+  The loop's code with maximal reconvergence is different.
+
+loop-unroll-vulkan 1 times shader loops on this computer's GPU through Vulkan,
+as written, with SPIR-V's Unroll and DontUnroll loop controls, and
+unrolled in WGSL. It shows whether the GPU driver acts on the Unroll hint,
+and what that's worth in speed. It doesn't use the network. Its report
+holds the GPU, the driver, the Vulkan and OS versions, and the
+measurements.
+
+The kuwahara kernel is compiled from a WGSL port of Blender's anisotropic
+Kuwahara filter (compositor_kuwahara_anisotropic.glsl at commit
+34c1fdf851cf), changed in 2026 to run as a benchmark.
+  SPDX-FileCopyrightText: 2023 Blender Authors
+  SPDX-License-Identifier: GPL-2.0-or-later
+Because the program includes it, the program as a whole is licensed under
+the GNU General Public License, version 2 or (at your option) any later
+version. The license is in LICENSE-GPL-2.0-or-later.txt, and the source
+code in source.tar.gz, in the package that this program came in. The
+program comes with ABSOLUTELY NO WARRANTY.

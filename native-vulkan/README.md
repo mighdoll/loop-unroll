@@ -69,8 +69,8 @@ version with Vulkan 1.1.
 The rest of this README is for developers. The program has been run on Mesa's
 lavapipe, a Vulkan driver that runs on the CPU, as a Linux arm64 build and as
 the Windows build under Wine. It has compiled every shader on Mesa's RADV
-driver through drm-shim. The arm64 Android build has run on one real GPU, in a
-[Pixel 6a](#on-a-pixel-6a), where an earlier version crashed partway.
+driver through drm-shim. Earlier versions of the arm64 Android build have run on
+one real GPU, in a [Pixel 6a](#on-a-pixel-6a).
 
 ### What it measures
 
@@ -165,45 +165,55 @@ turns, so that their loops' times compare. `spirv/hint.py` is
 
 On a Pixel 6a, the guards stop Arm's driver from unrolling loops. The phone has
 a Mali-G78 GPU with driver r54p3. Without the guards, the driver compiles the
-loops of array-8, array-16, and filter-8 to the same code as the versions
-unrolled in WGSL, by its statistics. With them, those loops take 20 to 77 times
-as long. These are ms per million threads, from
-[the report](results/pixel-6a.txt).
+loops of five kernels to the same code as the versions unrolled in WGSL, by its
+statistics. With them, those loops take 1.1 to 54 times as long. These are ms per
+million threads, from [the second of two runs](results/pixel-6a-run-2.txt).
 
 | kernel | guarded loop | guarded `let` | unguarded loop | unguarded `let` | guards' slowdown |
 | --- | --: | --: | --: | --: | --: |
-| array-8 | 985 | 13.3 | 12.8 | 12.8 | 77x |
-| array-16 | 2985 | 148 | 146 | 147 | 20x |
-| array-32 | 2675 | 2987 | 2844 | 3063 | 0.94x |
-| filter-8 | 2435 | 145 | 97.3 | 98.5 | 25x |
+| array-8 | 692 | 13.3 | 12.7 | 12.8 | 54x |
+| array-16 | 2757 | 146 | 144 | 144 | 19x |
+| array-32 | 3148 | 2994 | 2960 | 3116 | 1.1x |
+| filter-8 | 2405 | 142 | 101 | 100 | 24x |
+| kuwahara | 1602 | 354 | 250 | 260 | 6.4x |
+| noise-8 | 17.3 | 15.7 | 15.6 | 15.6 | 1.1x |
+| array-64 | 11929 | - | 11856 | - | 1.0x |
 
 - The driver ignores both hints. In every set, `Unroll` and `DontUnroll` leave
   the loop's code unchanged, so a hint can't undo the guards' effect.
+- Unrolling in WGSL recovers most of what the guards cost, but not all. The
+  guarded `let` versions of filter-8 and Kuwahara still take 1.4 times as long as
+  the unguarded ones.
 - Unrolling array-32 gains nothing, with the guards or without. Its unrolled
   code spills about 490 bytes of registers to memory.
 - naga's loops are as slow as the guarded ones, and unrolling them in WGSL makes
-  array-8 82x, array-16 19x, and filter-8 18x faster. So loops are likely to be
+  array-8 58x, array-16 16x, and filter-8 23x faster. So loops are likely to be
   slow in Firefox on this phone too.
 - Maximal reconvergence also stops the driver from unrolling Tint's loops, even
   without the guards. Chrome leaves that mode off (see
   [Maximal reconvergence](#maximal-reconvergence)).
 
-The run ended with a crash inside Arm's compiler as it compiled the Kuwahara
-kernel, so that kernel, noise-8, and array-64 have no results. Tint's modules
-for GPUs without the guards pass a texture as a function parameter, and the
-compiler reads a null pointer there. Dawn avoids that on Arm GPUs, with its
-toggle VulkanDirectVariableAccessTransformHandle. So on an Arm GPU, the program
-now skips Tint's other two sets for the Kuwahara kernel.
+The times of the slow loops vary. In the [first run](results/pixel-6a.txt) the
+guarded array-8 took 985 ms, for a slowdown of 77x. They also depend on the size
+of the dispatch. In the second run, `Unroll` compiled the guarded Kuwahara loop
+to the same code and took 2711 ms, in a dispatch almost twice as large. That would
+make the slowdown 11x. The program now times the loop and its hinted versions in
+dispatches of the same size.
 
-naga's modules pass a pointer to the texture, and nobody has tried them on Arm's
-driver. Firefox would send that form, so the program tries it last, after it has
-saved the other results. If the driver crashes there, the report says that the
-program tried naga's version and didn't finish.
+Arm's compiler crashes on the other three sets of the Kuwahara kernel. Tint's
+modules for GPUs without the guards pass a texture as a function parameter, and
+naga's pass a pointer to one. The first run ended with a null pointer read in the
+compiler, on Tint's module, and the person who did the second run saw naga's crash
+too. Dawn avoids this on Arm GPUs with its toggle
+VulkanDirectVariableAccessTransformHandle (crbug.com/387000529). The program
+skips those sets on an Arm GPU.
 
-The report's conclusions are from before the program could recognize a driver
-that unrolls loops and ignores `DontUnroll`. It says "no change" in the `guards`
-column and "no difference" for the unguarded loops, where the program would now
-say "stop unroll" and "already unrolls" for array-8, array-16, and filter-8.
+Both reports come from versions of the program that couldn't recognize a driver
+that unrolls loops and ignores `DontUnroll`. They say "no change" in the `guards`
+column and "no difference" for the unguarded loops. The program would now say
+"stop unroll" and "already unrolls" for array-8, array-16, filter-8, Kuwahara,
+and noise-8. The second report is from a copy that the tester patched to skip the
+modules that crash.
 
 #### On RADV
 
