@@ -3,7 +3,8 @@
 This program checks whether your GPU's driver unrolls a shader loop when the
 shader asks it to, and how much faster that makes the loop. It runs a few small
 shaders for about a minute and writes a report to a text file. Sending us that
-file helps decide whether web browsers should pass a loop unroll hint from WGSL
+file, in a [new issue](https://github.com/mighdoll/loop-unroll/issues/new), helps
+decide whether web browsers should pass a loop unroll hint from WGSL
 shaders to the GPU driver.
 
 The program doesn't use the network. The report holds the names and versions of

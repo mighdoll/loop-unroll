@@ -13,6 +13,29 @@ device and GPU driver version if you know them. These would help the most:
   long loops to see whether drivers slow down or fail. It can crash a browser
   tab, so save your work first.
 
+Two more tests need a command line. They time a loop with a hint that asks the
+driver to unroll it, which a web page can't do.
+
+- On an Android phone, the
+  [native Vulkan program](native-vulkan/README.md#android) runs through `adb`,
+  with no app to install. It has run on one phone so far, a Pixel 6a. Download
+  `loop-unroll-vulkan.zip` from the
+  [releases](https://github.com/mighdoll/loop-unroll/releases). It can crash
+  partway in a phone's driver, and then the report so far is still useful. The
+  zip also has programs for Windows and Linux.
+- On a Mac with an M1 to M4, these commands time a Metal kernel. We have compiled
+  code for these GPUs and no timings. You need macOS 12 or later and Xcode's
+  command line tools. The two runs take 5 seconds on an M5 Max. Paste what they
+  print into an issue.
+
+  ```sh
+  git clone https://github.com/mighdoll/loop-unroll.git
+  cd loop-unroll
+  harness/build.sh
+  harness/build/harness harness/examples/guard/guard-8.json
+  harness/build/harness harness/examples/guard/guard-16.json
+  ```
+
 We'd also like to hear about your shaders. Which loops do you unroll by hand, or
 wish you could? How many iterations do they have? Has unrolling ever made a
 shader slower, or broken it?
@@ -362,16 +385,9 @@ node dawn-time.ts gen/timings wgsl/*.wgsl
 It prints the GPU and the median time of each kernel. `n16-rolled` is the loop
 as written with 16 iterations, and `n16-manual` is the unrolled version.
 
-On another Apple GPU, the harness compares the Metal versions, with and without
-the hint. It needs Xcode.
-
-```sh
-harness/build.sh
-harness/build/harness harness/examples/guard/guard-16.json
-```
-
-The Blender shader takes one more step, described in [its
-README](experiments/kuwahara/README.md).
+On an Apple GPU, the [harness](harness/README.md) compares Metal kernels with and
+without the hint. The Blender shader takes one more step than the commands at the
+top of this page, described in [its README](experiments/kuwahara/README.md).
 
 ## Not covered
 
