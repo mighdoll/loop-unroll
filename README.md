@@ -269,10 +269,12 @@ filter size 8 on a 2048x1536 image.
 Without a hint, the compiler leaves the important loop rolled, though it has
 only 8 iterations.
 
-The hinted version is slower because the compiler optimizes arithmetic while the
-loop is still rolled, and so misses a calculation that the 8 copies could share.
-With that one optimization turned off, the two versions are within 1%. This
-depends on the arithmetic in the shader, so the gap will differ for others.
+The hinted version is slower partly because the compiler rearranges arithmetic
+while the loop is still rolled. That splits a multiply-add into two instructions,
+and unrolling copies the extra one 8 times. With that optimization turned off in
+both versions, the hinted one gets faster, the one unrolled by hand gets slower,
+and they are within 1%. This depends on the arithmetic in the shader, so the gap
+will differ for others.
 
 Details are in [experiments/kuwahara](experiments/kuwahara/README.md).
 

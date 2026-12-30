@@ -121,10 +121,30 @@ The compiler optimizes the arithmetic before it unrolls a hinted loop. The
 source computes `upper_color_squared` once per pixel and multiplies it by each
 sector's weight. While the loop is still rolled, the fast math optimizer
 rewrites `(color * color) * weight` as `(weight * color) * color`, to reuse the
-`weight * color` that the loop also needs. In the rolled loop that costs
-nothing. After unrolling, all 8 copies repeat a multiply that could have been
-shared, and fewer multiplies and adds can be fused. In the manual version, the
-optimizer sees all 8 copies at once and keeps the shared square.
+`weight * color` that the loop also needs. That saves the one multiply that
+computes the square, but it costs an instruction in every iteration.
+
+```metal
+// as written, 2 instructions per iteration
+color_sum[k] += color * weight;           // multiply-add
+squared_sum[k] += color_squared * weight; // multiply-add
+
+// as rewritten, 3 instructions per iteration
+t = color * weight;                       // multiply
+color_sum[k] += t;                        // add
+squared_sum[k] += t * color;              // multiply-add
+```
+
+A multiply and an add can be fused into one instruction only if nothing else
+needs the product, and the rewrite uses `color * weight` twice. Unrolling then
+copies the extra instruction 8 times. In the manual version's AIR, each square
+is still computed once, and all 8 copies use it.
+
+The instruction counts for the M1 fit this. The hinted code has 48 fewer fused
+multiply-adds than the manual code, 49 more multiplies, and 48 more adds
+([experiments/older-gpus](../older-gpus/README.md#kuwahara)). That is one
+multiply-add split in two for each of 8 sectors, 2 pixels (`upper_color` and
+`lower_color`), and 3 color channels.
 
 Turning off that rewrite, with `#pragma clang fp reassociate(off)` at the top
 of the sector loop's body, removes nearly all of the difference. Medians of 50
