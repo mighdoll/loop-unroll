@@ -57,6 +57,13 @@ bodies, because arrays use registers and a large body makes long code.
   reuse compiled code from an earlier run. Compile times would otherwise be too
   short.
 
+## WebKit's loop counter
+
+`public/webkit-loop-counter.html` is a test case for WebKit bug reports. It shows
+that WebKit's loop counter stops finite loops after 1048576 iterations, and how
+much the counter slows down short loops. The first problem is in WebKit
+331759@main (December 2026), and not in Safari 27.2.
+
 ## Deploying
 
 The site is on Cloudflare Pages, at https://loop-unroll.wesl-lang.dev. Commit
